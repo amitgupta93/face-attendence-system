@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>User Dashboard | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-bootstrap-4/bootstrap-4.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* CSS Variables - Unify Colors */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+        }
+
+        /* SIDEBAR - Fixed Styling */
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 10px; 
+            transition: all 0.3s ease; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { 
+            margin-right: 15px; 
+            font-size: 18px; 
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a:hover, .sidebar a.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+        }
+
+        .sidebar a.logout { 
+            margin-top: auto; 
+            color: #ff6b6b; 
+        }
+
+        /* MAIN AREA */
+        .main { 
+            margin-left: 260px; 
+            padding: 40px; 
+            width: calc(100% - 260px); 
+            box-sizing: border-box; 
+        }
+
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .user-welcome h1 {
+            font-size: 24px;
+            font-weight: 700;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--text-main);
+        }
+
+        .dark-mode-toggle {
+            background: var(--sidebar-bg);
+            color: #f59e0b;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .dark-mode-toggle:hover {
+            background: #2d3748;
+            transform: translateY(-2px);
+        }
+
+        /* CARDS & GRIDS */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card { 
+            background: var(--card-bg); 
+            padding: 25px; 
+            border-radius: 18px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
+            text-align: center;
+            border: 1px solid #edf2f7;
+        }
+
+        .stat-card h3 { 
+            color: var(--text-muted); 
+            font-size: 14px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            margin: 0 0 15px;
+        }
+
+        .stat-card p.value { 
+            font-size: 28px; 
+            font-weight: 800; 
+            margin: 10px 0 0; 
+            color: var(--sidebar-bg); 
+        }
+
+        .classes-card {
+            background: var(--card-bg);
+            padding: 25px;
+            border-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            margin-bottom: 30px;
+            border: 1px solid #edf2f7;
+        }
+
+        .classes-card h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--sidebar-bg);
+        }
+
+        /* User Timetable Tab Styles */
+        .user-tab-container { display: flex; gap: 8px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .user-tab-btn { padding: 8px 16px; border-radius: 30px; border: 1.5px solid #e2e8f0; background: white; color: var(--text-muted); font-weight: 600; cursor: pointer; transition: 0.3s; font-size: 12px; white-space: nowrap; }
+        .user-tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .user-tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(33, 150, 243, 0.2); }
+
+        .user-day-content { display: none; }
+        .user-day-content.active { display: block; animation: fadeIn 0.3s ease; }
+
+        .class-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .class-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: #f8fafc;
+            border-radius: 15px;
+            font-size: 14px;
+            border: 1px solid transparent;
+            transition: 0.3s;
+        }
+        .class-item:hover { transform: translateX(5px); border-color: var(--primary); background: white; box-shadow: 0 4px 12px rgba(0,0,0,0.03); }
+
+        .class-info b { color: var(--sidebar-bg); font-size: 15px; display: block; margin-bottom: 2px; }
+        .class-info span { color: var(--text-muted); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+        .class-time { 
+            background: #e0f2fe; 
+            color: #0369a1; 
+            padding: 6px 15px; 
+            border-radius: 10px; 
+            font-weight: 700; 
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .analytics-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border: 1px solid #edf2f7;
+        }
+
+        .analytics-card h3 {
+            text-align: center;
+            font-size: 18px;
+            margin: 0 0 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            font-weight: 700;
+        }
+
+        .chart-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 50px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .chart-container {
+            width: 320px;
+            height: 320px;
+            position: relative;
+        }
+
+        .chart-legend {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 4px;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark { background: #1a202c; color: #e2e8f0; }
+        body.dark .stat-card, body.dark .classes-card, body.dark .analytics-card { background: #2d3748; border-color: #4a5568; }
+        body.dark .stat-card h3, body.dark .user-welcome h1, body.dark .analytics-card h3 { color: white; }
+        body.dark .class-info span { color: #cbd5e0; }
+        body.dark .stat-card p.value { color: white; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>AI Attendance</h2>
+    <a href="/user_dashboard" class="active">🏠 Dashboard</a>
+    <a href="javascript:void(0)" onclick="openAttendanceCamera()">📷 Face Capture</a>
+    <a href="/mark.html">📸 Mark Attendance</a>
+    <a href="/profile.html">👤 Profile</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+<div class="main">
+    <div class="top-nav">
+        <div class="user-welcome">
+            <h1 id="welcome-text">👋 Hello {{ full_name }}</h1>
+        </div>
+        <button class="dark-mode-toggle" onclick="document.body.classList.toggle('dark')">
+            <i class="fas fa-moon"></i> Dark Mode
+        </button>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <h3>Today's Attendance</h3>
+            <p class="value" id="todayStatus" style="color:#2196F3;"> {{ stats.today_status }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>Total Attendance</h3>
+            <p class="value" id="attendancePercent" style="color: #2196F3;">{{ stats.total_percent }}%</p>
+        </div>
+        <div class="stat-card">
+            <h3>Last Marked</h3>
+            <p class="value" id="lastMarked" style="color: #2196F3;">{{ stats.last_marked }}</p>
+        </div>
+        <div class="stat-card">
+            <h3>AI Status</h3>
+            <p class="value" style="color: #10b981;">Online</p>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 300px; gap: 20px; margin-bottom: 30px;">
+        <div class="classes-card" style="margin-bottom: 0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 id="todayDay" style="margin: 0;">📅 Academic Schedule</h3>
+            </div>
+            
+            <div class="user-tab-container">
+                <button class="user-tab-btn active" onclick="loadSchedule('Monday')">Mon</button>
+                <button class="user-tab-btn" onclick="loadSchedule('Tuesday')">Tue</button>
+                <button class="user-tab-btn" onclick="loadSchedule('Wednesday')">Wed</button>
+                <button class="user-tab-btn" onclick="loadSchedule('Thursday')">Thu</button>
+                <button class="user-tab-btn" onclick="loadSchedule('Friday')">Fri</button>
+                <button class="user-tab-btn" onclick="loadSchedule('Saturday')">Sat</button>
+            </div>
+
+            <div id="classList" class="class-list">
+                <!-- Classes will be loaded here -->
+            </div>
+        </div>
+        <div class="stat-card" style="text-align: left; padding: 25px; border-top: 5px solid var(--primary);">
+            <h3 style="margin-bottom: 20px; color: var(--sidebar-bg);"><i class="fas fa-bullhorn" style="color: #f59e0b;"></i> Announcements</h3>
+            <div id="broadcastArea" style="max-height: 400px; overflow-y: auto; padding-right: 5px;">
+                {% for b in broadcasts %}
+                <div style="padding: 15px; border-bottom: 1px solid #f1f5f9; background: #f8fafc; border-radius: 12px; margin-bottom: 10px; border-left: 3px solid #2196F3;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+                        <b style="font-size: 11px; color: var(--primary); text-transform: uppercase;">{{ b.category }}</b>
+                        <small style="color: var(--text-muted); font-size: 10px;">{{ b.timestamp }}</small>
+                    </div>
+                    <p style="font-size: 13px; margin: 0; line-height: 1.4; color: var(--text-main);">{{ b.message }}</p>
+                </div>
+                {% else %}
+                <p style="font-size: 13px; color: var(--text-muted); text-align: center; padding: 20px;">No new announcements.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* SCHEDULE DATA */ 
+    const fullSchedule = { 
+        "Monday": [ 
+            { sub: "Software Engineering", time: "09:00 - 10:00", teacher: "Aman Arya" }, 
+            { sub: "Minor Project", time: "11:00 - 01:00", teacher: "Anuja Agrawal" }, 
+            { sub: "Deep Learning", time: "01:30 - 02:30", teacher: "Pragya Shrivastava" } 
+        ], 
+        "Tuesday": [ 
+            { sub: "Environmental Science", time: "09:00 - 10:00", teacher: "Prabhat Chauhan" }, 
+            { sub: "Software Engineering", time: "10:00 - 11:00", teacher: "Aman Arya" }, 
+            { sub: "Deep Learning Lab", time: "01:30 - 03:30", teacher: "Sanchita Dwivedi" } 
+        ], 
+        "Wednesday": [ 
+            { sub: "Deep Learning", time: "10:00 - 11:00", teacher: "Pragya Shrivastava" }, 
+            { sub: "Operating System Lab", time: "01:30 - 03:30", teacher: "Mustafa Raza" } 
+        ], 
+        "Thursday": [ 
+            { sub: "Operating System", time: "11:00 - 12:00", teacher: "Virendra Tiwari" }, 
+            { sub: "Theory of Computation", time: "10:00 - 11:00", teacher: "Vinay Dwivedi" } 
+        ], 
+        "Friday": [ 
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" }, 
+            { sub: "Personality Dev.", time: "09:00 - 10:00", teacher: "S. Mishra" } 
+        ], 
+        "Saturday": [ 
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" }, 
+            { sub: "SE Lab-Practical", time: "11:00 - 01:00", teacher: "Ishitaraj Awadhiya" } 
+        ] 
+    }; 
+
+    function loadSchedule(selectedDay = null) { 
+        const day = selectedDay || ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()]; 
+        const todayDayElement = document.getElementById('todayDay');
+        if (todayDayElement) todayDayElement.innerText = `📅 ${day}'s Classes`; 
+        
+        const list = document.getElementById('classList'); 
+        if (!list) return;
+
+        const classes = fullSchedule[day] || []; 
+        list.innerHTML = classes.length ? classes.map(c => ` 
+            <div class="class-item"> 
+                <div class="class-info"><b>${c.sub}</b><span>Prof. ${c.teacher}</span></div> 
+                <div class="class-time">${c.time}</div> 
+            </div>`).join('') : "<p style='text-align: center; padding: 20px; color: #64748b;'>No classes today!</p>"; 
+
+        // Update active tab styling
+        document.querySelectorAll('.user-tab-btn').forEach(btn => {
+            if (btn.innerText === day.substring(0, 3)) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    } 
+
+    function updateGreeting() {
+        const hour = new Date().getHours();
+        let greeting = "Good Morning";
+        if (hour >= 12 && hour < 17) greeting = "Good Afternoon";
+        else if (hour >= 17) greeting = "Good Evening";
+        
+        const welcomeText = document.getElementById('welcome-text');
+        if (welcomeText) {
+            const userName = "{{ full_name }}";
+            welcomeText.innerHTML = `👋 ${greeting}, ${userName}`;
+        }
+    }
+
+    async function openAttendanceCamera() {
+        // Check if student already has completed face capture
+        try {
+            const res = await fetch('/get_session_user');
+            const user = await res.json();
+            const studentRes = await fetch(`/get_student_details/${user.username}`);
+            const student = await studentRes.json();
+            
+            if (student.capture_status === 'Completed') {
+                Swal.fire({
+                    title: 'Face Already Captured',
+                    html: `<div style="font-size: 16px; line-height: 1.6;">
+                            Your face has already been captured successfully 😊<br>
+                            <small style="color: #64748b; margin-top: 10px; display: block;">For resetting your face, please contact your teacher.</small>
+                           </div>`,
+                    icon: 'info',
+                    confirmButtonColor: '#2196F3'
+                });
+                return;
+            }
+        } catch (err) { console.error(err); }
+
+        window.location.href = '/capture.html';
+    }
+
+    async function updateDashboardStats() {
+        try {
+            const res = await fetch('/get_user_stats');
+            // Refresh charts and reload specific components if necessary
+            initCharts(); // Dynamic graph update
+            // For now, reload to ensure all Jinja2 templates refresh with latest data if needed
+            location.reload(); // Still reload to update textual stats
+        } catch (err) { console.error(err); }
+    }
+
+    async function openLeaveModal() {
+        const { value: formValues } = await Swal.fire({
+            title: 'Apply for Leave',
+            html: `
+                <div style="text-align: left; display: flex; flex-direction: column; gap: 15px;">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 700; color: #64748b;">REASON FOR LEAVE</label>
+                        <textarea id="leave-reason" class="swal2-textarea" placeholder="Explain why you need leave..." style="width: 100%; margin: 10px 0;"></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">START DATE</label>
+                            <input id="leave-start" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">END DATE</label>
+                            <input id="leave-end" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                    </div>
+                </div>
+            `,
+            focusConfirm: false,
+            preConfirm: () => {
+                return {
+                    reason: document.getElementById('leave-reason').value,
+                    start_date: document.getElementById('leave-start').value,
+                    end_date: document.getElementById('leave-end').value
+                }
+            }
+        });
+
+        if (formValues) {
+            if (!formValues.reason || !formValues.start_date || !formValues.end_date) {
+                Swal.fire('Error', 'Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/submit_leave', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(formValues)
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    Swal.fire('Submitted', 'Your leave request has been sent for approval.', 'success');
+                }
+            } catch (err) { console.error(err); }
+        }
+    }
+</script>
+
+    <div class="analytics-card">
+        <h3>📊 Performance Analytics</h3>
+        <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 30px;">
+            <div>
+                <h4 style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px; text-align: center;">Subject Wise Attendance (%)</h4>
+                <div style="height: 300px;">
+                    <canvas id="subjectChart"></canvas>
+                </div>
+            </div>
+            <div>
+                <h4 style="font-size: 14px; color: var(--text-muted); margin-bottom: 15px; text-align: center;">Monthly Presence vs Absence</h4>
+                <div style="height: 250px; display: flex; justify-content: center;">
+                    <canvas id="monthlyChart"></canvas>
+                </div>
+                <div id="chartLegend" style="margin-top: 20px; display: flex; justify-content: center; gap: 20px; font-size: 12px; font-weight: 600;">
+                    <div style="display: flex; align-items: center; gap: 5px;"><div style="width: 12px; height: 12px; background: #10b981; border-radius: 3px;"></div> Present</div>
+                    <div style="display: flex; align-items: center; gap: 5px;"><div style="width: 12px; height: 12px; background: #ef4444; border-radius: 3px;"></div> Absent</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CHATBOT UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <div id="ai-chatbot" style="position: fixed; bottom: 30px; right: 30px; z-index: 1000;">
+        <div id="chat-window" style="display: none; width: 340px; height: 500px; background: white; border-radius: 20px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); flex-direction: column; overflow: hidden; margin-bottom: 15px; border: 1px solid #edf2f7;">
+            <div style="background: #1a233a; color: white; padding: 15px; font-weight: bold;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span><i class="fas fa-robot"></i> AI Attendance Bot</span>
+                    <i class="fas fa-times" style="cursor: pointer; opacity: 0.7;" onclick="toggleChat()"></i>
+                </div>
+                <div style="display: flex; background: rgba(255,255,255,0.1); border-radius: 10px; padding: 4px;">
+                    <button id="ai-tab" onclick="switchChatTab('ai')" style="flex: 1; border: none; background: #2196F3; color: white; padding: 6px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.3s;">
+                        <i class="fas fa-brain"></i> AI Assistant
+                    </button>
+                    <button id="admin-tab" onclick="switchChatTab('admin')" style="flex: 1; border: none; background: transparent; color: white; padding: 6px; border-radius: 8px; cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.3s;">
+                        <i class="fas fa-user-tie"></i> Admin Support
+                    </button>
+                </div>
+            </div>
+            <div id="chat-messages" style="flex: 1; padding: 20px; overflow-y: auto; font-size: 13px; display: flex; flex-direction: column; gap: 12px; background: #f8fafc;">
+                <!-- Messages will load here -->
+            </div>
+            <div style="padding: 15px; border-top: 1px solid #eee; display: flex; gap: 10px; background: white;">
+                <input type="text" id="chat-input" placeholder="Ask AI something..." style="flex: 1; padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 10px; outline: none; font-size: 13px; transition: 0.3s;" onfocus="this.style.borderColor='#2196F3'">
+                <button onclick="handleSendMessage()" style="background: #2196F3; color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; transition: 0.3s;"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+        <button onclick="toggleChat()" style="width: 60px; height: 60px; border-radius: 50%; background: #1a233a; color: white; border: none; box-shadow: 0 4px 15px rgba(26, 35, 58, 0.4); cursor: pointer; font-size: 24px; position: relative;">
+            <i class="fas fa-comment-dots"></i>
+            <span id="unread-dot" style="display:none; position:absolute; top:5px; right:5px; width:12px; height:12px; background:#ff4444; border-radius:50%; border:2px solid white;"></span>
+        </button>
+    </div>
+
+<script>
+    let chatInterval;
+    let currentChatMode = 'ai'; 
+    let aiChatHistory = [{sender: 'bot', message: 'Hello! I am your AI Assistant. Ask me anything about your attendance or system status!'}];
+
+    function toggleChat() {
+        const win = document.getElementById('chat-window');
+        const isOpen = win.style.display === 'flex';
+        win.style.display = isOpen ? 'none' : 'flex';
+        if (!isOpen) { renderMessages(); if (currentChatMode === 'admin') chatInterval = setInterval(loadAdminMessages, 3000); }
+        else { clearInterval(chatInterval); }
+    }
+
+    function switchChatTab(mode) {
+        currentChatMode = mode;
+        const aiBtn = document.getElementById('ai-tab');
+        const adminBtn = document.getElementById('admin-tab');
+        const input = document.getElementById('chat-input');
+        if (mode === 'ai') { aiBtn.style.background = '#2196F3'; adminBtn.style.background = 'transparent'; input.placeholder = "Ask AI something..."; clearInterval(chatInterval); }
+        else { adminBtn.style.background = '#2196F3'; aiBtn.style.background = 'transparent'; input.placeholder = "Message Admin directly..."; loadAdminMessages(); chatInterval = setInterval(loadAdminMessages, 3000); }
+        renderMessages();
+    }
+
+    function renderMessages() {
+        const msgDiv = document.getElementById('chat-messages');
+        if (currentChatMode === 'ai') {
+            msgDiv.innerHTML = aiChatHistory.map(m => `<div style="align-self: ${m.sender === 'bot' ? 'flex-start' : 'flex-end'}; max-width: 85%;"><div style="background: ${m.sender === 'bot' ? '#ffffff' : '#2196F3'}; color: ${m.sender === 'bot' ? '#1a233a' : '#ffffff'}; padding: 10px 15px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: ${m.sender === 'bot' ? '1px solid #edf2f7' : 'none'};">${m.message}</div></div>`).join('');
+        } else { loadAdminMessages(); }
+        msgDiv.scrollTop = msgDiv.scrollHeight;
+    }
+
+    async function loadAdminMessages() {
+        if (currentChatMode !== 'admin') return;
+        try {
+            const res = await fetch('/get_messages');
+            const data = await res.json();
+            if (data.status === 'success') {
+                const msgDiv = document.getElementById('chat-messages');
+                msgDiv.innerHTML = data.messages.map(m => `<div style="align-self: ${m.sender === 'admin' ? 'flex-start' : 'flex-end'}; max-width: 85%;"><div style="background: ${m.sender === 'admin' ? '#ffffff' : '#2196F3'}; color: ${m.sender === 'admin' ? '#1a233a' : '#ffffff'}; padding: 10px 15px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); border: ${m.sender === 'admin' ? '1px solid #edf2f7' : 'none'};">${m.message}</div></div>`).join('');
+                msgDiv.scrollTop = msgDiv.scrollHeight;
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    // Initialize Charts
+    async function initCharts() {
+        try {
+            const res = await fetch('/get_user_stats');
+            const data = await res.json();
+
+            // Subject Wise Bar Chart
+            const subjectCtx = document.getElementById('subjectChart').getContext('2d');
+            const subjectLabels = Object.keys(data.subjects);
+            const subjectData = Object.values(data.subjects);
+
+            if (window.subjectChart && typeof window.subjectChart.destroy === 'function') {
+                window.subjectChart.destroy();
+            }
+
+            window.subjectChart = new Chart(subjectCtx, {
+                type: 'bar',
+                data: {
+                    labels: subjectLabels,
+                    datasets: [{
+                        label: 'Attendance %',
+                        data: subjectData,
+                        backgroundColor: '#2196F3',
+                        borderRadius: 8,
+                        barThickness: 30
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                title: (items) => `Subject: ${items[0].label}`,
+                                label: (context) => `Attendance: ${context.parsed.y}%`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: { 
+                            beginAtZero: true, 
+                            max: 100, 
+                            grid: { color: '#f1f5f9' }, 
+                            title: { display: true, text: 'Percentage (%)', font: { weight: 'bold' } } 
+                        },
+                        x: { 
+                            grid: { display: false }, 
+                            title: { display: true, text: 'Subjects', font: { weight: 'bold' } },
+                            ticks: {
+                                autoSkip: false,
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Monthly Doughnut Chart
+            const monthlyCtx = document.getElementById('monthlyChart').getContext('2d');
+            
+            if (window.monthlyChart && typeof window.monthlyChart.destroy === 'function') {
+                window.monthlyChart.destroy();
+            }
+
+            window.monthlyChart = new Chart(monthlyCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Present', 'Absent'],
+                    datasets: [{
+                        data: [data.monthly.Present, data.monthly.Absent],
+                        backgroundColor: ['#10b981', '#ef4444'],
+                        borderWidth: 0,
+                        cutout: '70%'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } }
+                }
+            });
+        } catch (err) { console.error("Chart Init Error:", err); }
+    }
+
+    async function handleSendMessage() {
+        const input = document.getElementById('chat-input');
+        const message = input.value.trim();
+        if (!message) return;
+        if (currentChatMode === 'ai') {
+            aiChatHistory.push({sender: 'user', message: message});
+            renderMessages(); input.value = '';
+            const res = await fetch('/ai_assistant', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({query: message}) });
+            const data = await res.json();
+            aiChatHistory.push({sender: 'bot', message: data.response});
+            renderMessages();
+        } else {
+            const res = await fetch('/send_message', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({message: message, receiver: 'admin'}) });
+            if ((await res.json()).status === 'success') { input.value = ''; loadAdminMessages(); }
+        }
+    }
+
+    async function loadBroadcasts() {
+        try {
+            const res = await fetch('/get_broadcasts');
+            const data = await res.json();
+            const area = document.getElementById('broadcastArea');
+            if (data.length > 0) {
+                area.innerHTML = data.map(b => `
+                    <div style="margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid #f0f2f5;">
+                        <b style="font-size: 10px; color: ${b.category === 'Urgent' ? '#ef4444' : '#2196F3'}">${b.category}</b>
+                        <p style="font-size: 12px; margin: 2px 0;">${b.message}</p>
+                        <small style="font-size: 9px; color: #64748b;">${b.timestamp}</small>
+                    </div>
+                `).join('');
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function viewIDCard() {
+        try {
+            const res = await fetch('/get_session_user');
+            const user = await res.json();
+            const profileRes = await fetch(`/get_profile/${user.username}`);
+            const profile = await profileRes.json();
+            
+            Swal.fire({
+                title: 'Digital ID Card',
+                html: `
+                    <div style="text-align: left; padding: 20px; border: 2px solid #2196F3; border-radius: 15px; background: #f8fafc; font-family: 'Inter', sans-serif;">
+                        <div style="display: flex; gap: 20px; align-items: center; margin-bottom: 20px;">
+                            <div style="width: 80px; height: 80px; background: #e2e8f0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 30px;">
+                                <i class="fas fa-user"></i>
+                            </div>
+                            <div>
+                                <h2 style="margin: 0; font-size: 20px; color: #1a233a;">${profile.full_name}</h2>
+                                <p style="margin: 5px 0; font-size: 14px; color: #2196F3; font-weight: bold;">${profile.course || 'General'}</p>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: 1fr; gap: 10px; font-size: 12px;">
+                            <div><b>Roll No:</b> ${profile.roll_no}</div>
+                            <div><b>Email:</b> ${profile.email}</div>
+                            <div><b>Status:</b> <span style="color: #10b981; font-weight: bold;">${profile.status}</span></div>
+                        </div>
+                        <div style="margin-top: 20px; text-align: center; border-top: 1px dashed #cbd5e1; padding-top: 15px;">
+                            <i class="fas fa-qrcode" style="font-size: 40px; opacity: 0.5;"></i>
+                            <p style="font-size: 10px; color: #64748b; margin-top: 5px;">Valid Student Identity Card</p>
+                        </div>
+                    </div>
+                `,
+                confirmButtonText: 'Close',
+                confirmButtonColor: '#1a233a'
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    loadBroadcasts();
+    loadSchedule();
+    initCharts();
+    setInterval(loadBroadcasts, 60000);
+</script>
+</body>
+</html>

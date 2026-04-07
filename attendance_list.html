@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Logs | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main);
+        }
+
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 12px; 
+            transition: 0.3s; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { margin-right: 15px; font-size: 18px; width: 20px; text-align: center; }
+        .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar a.active { background: var(--primary); box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3); }
+        .sidebar a.logout { margin-top: auto; color: #ff6b6b; }
+
+        .main { margin-left: 260px; padding: 40px; width: calc(100% - 260px); box-sizing: border-box; }
+
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header-row h1 { font-size: 28px; font-weight: 800; margin: 0; }
+        .header-row p { color: var(--text-muted); margin: 5px 0 0; font-size: 14px; }
+
+        .header-actions { display: flex; gap: 20px; align-items: center; }
+        .search-container { position: relative; width: 350px; }
+        .search-container input { width: 100%; padding: 14px 20px 14px 45px; border: 1.5px solid #e2e8f0; border-radius: 12px; font-size: 14px; outline: none; background: white; transition: 0.3s; }
+        .search-container input:focus { border-color: var(--primary); box-shadow: 0 4px 15px rgba(33, 150, 243, 0.1); }
+        .search-container i { position: absolute; left: 18px; top: 17px; color: #94a3b8; }
+
+        .export-btn { background: var(--success); color: white; padding: 12px 25px; border-radius: 12px; text-decoration: none; font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 10px; transition: 0.3s; border: none; cursor: pointer; }
+        .export-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3); }
+
+        .log-card { background: white; padding: 30px; border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #edf2f7; }
+        
+        table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        th { text-align: left; padding: 15px; color: var(--text-muted); font-size: 12px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; border-bottom: 1px solid #f1f5f9; }
+        td { padding: 18px 15px; border-bottom: 1px solid #f8fafc; font-size: 14px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover td { background: #f8fafc; }
+
+        .status-badge { padding: 6px 12px; border-radius: 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .status-present { background: #ecfdf5; color: #065f46; }
+        .status-late { background: #fff7ed; color: #9a3412; }
+        
+        .btn-delete { color: #ef4444; cursor: pointer; width: 35px; height: 35px; display: flex; align-items: center; justify-content: center; border-radius: 10px; transition: 0.3s; background: #fef2f2; border: 1px solid #fee2e2; }
+        .btn-delete:hover { background: #ef4444; color: white; transform: scale(1.1); }
+        .no-data { text-align: center; padding: 60px; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <h2><i class="fas fa-shield-alt"></i> AI ATTENDANCE</h2>
+    {% if role == 'admin' %}
+    <a href="/admin_dashboard"><i class="fas fa-grip-vertical"></i> Dashboard</a>
+    <a href="/enrollment"><i class="fas fa-user-plus"></i> Enrollment</a>
+    <a href="/manage_student"><i class="fas fa-user-graduate"></i> Manage Students</a>
+    <a href="/teachers"><i class="fas fa-chalkboard-teacher"></i> Manage Teachers</a>
+    <a href="/users"><i class="fas fa-users-cog"></i> User Accounts</a>
+    {% elif role == 'teacher' %}
+    <a href="/teacher_dashboard"><i class="fas fa-grip-vertical"></i> Dashboard</a>
+    <a href="/enrollment"><i class="fas fa-user-plus"></i> Enrollment</a>
+    <a href="/manage_student"><i class="fas fa-user-graduate"></i> Manage Students</a>
+    {% endif %}
+    <a href="/student_performance"><i class="fas fa-chart-line"></i> Performance</a>
+    <a href="/attendance_list" class="active"><i class="fas fa-history"></i> Logs</a>
+    <a href="/logout" class="logout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+</div>
+
+    <div class="main">
+        <div class="header-row">
+            <div>
+                <h1>Attendance History</h1>
+                <p>Monitor real-time student activity logs</p>
+            </div>
+            <div class="header-actions">
+                <div class="search-container">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="logSearch" placeholder="Search by name, subject or date..." onkeyup="filterLogs()">
+                </div>
+                <a href="/export_attendance" class="export-btn">
+                    <i class="fas fa-file-export"></i> Export CSV
+                </a>
+            </div>
+        </div>
+
+        <div class="log-card">
+            <table id="logsTable">
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Subject</th>
+                        <th>Time</th>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in logs %}
+                    <tr id="row-{{ entry.id }}">
+                        <td><b>{{ entry.name }}</b></td>
+                        <td><span style="color: var(--primary); font-weight: 600;">{{ entry.subject }}</span></td>
+                        <td style="color: var(--text-muted);">{{ entry.time }}</td>
+                        <td>{{ entry.date }}</td>
+                        <td>
+                            <span class="status-pill {% if entry.status == 'Late' %}status-late{% else %}status-present{% endif %}">
+                                {{ entry.status }}
+                            </span>
+                        </td>
+                        <td>
+                            <i class="fas fa-trash-alt btn-delete delete-trigger" data-id="{{ entry.id }}" title="Delete Log"></i>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="no-data">
+                            <i class="fas fa-history" style="font-size: 40px; color: #cbd5e1; margin-bottom: 15px; display: block;"></i>
+                            No attendance logs found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        // Use event delegation for delete buttons
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('delete-trigger')) {
+                const logId = e.target.getAttribute('data-id');
+                deleteLog(logId);
+            }
+        });
+
+        async function deleteLog(id) {
+            const result = await Swal.fire({
+                title: 'Are you sure?',
+                text: "You won't be able to revert this!",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Yes, delete it!'
+            });
+
+            if (result.isConfirmed) {
+                try {
+                    const response = await fetch(`/delete_attendance/${id}`);
+                    const data = await response.json();
+                    if (data.status === 'success') {
+                        document.getElementById(`row-${id}`).remove();
+                        Swal.fire('Deleted!', data.message, 'success');
+                    } else {
+                        Swal.fire('Error!', data.message, 'error');
+                    }
+                } catch (err) {
+                    Swal.fire('Error!', 'Server connection failed', 'error');
+                }
+            }
+        }
+
+        function filterLogs() {
+            let input = document.getElementById('logSearch');
+            let filter = input.value.toLowerCase();
+            let table = document.getElementById('logsTable');
+            let tr = table.getElementsByTagName('tr');
+
+            for (let i = 1; i < tr.length; i++) {
+                let name = tr[i].getElementsByTagName('td')[0];
+                let date = tr[i].getElementsByTagName('td')[2];
+                if (name || date) {
+                    let txtValue = (name.textContent || name.innerText) + (date.textContent || date.innerText);
+                    if (txtValue.toLowerCase().indexOf(filter) > -1) {
+                        tr[i].style.display = "";
+                    } else {
+                        tr[i].style.display = "none";
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

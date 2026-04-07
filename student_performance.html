@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Performance | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CSS Variables */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main);
+        }
+
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 12px; 
+            transition: 0.3s; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { margin-right: 15px; font-size: 18px; width: 20px; text-align: center; }
+        .sidebar a:hover, .sidebar a.active { background: rgba(255,255,255,0.1); color: white; }
+        .sidebar a.active { background: var(--primary); box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3); }
+        .sidebar a.logout { margin-top: auto; color: #ff6b6b; }
+
+        .main { margin-left: 260px; padding: 40px; width: calc(100% - 260px); box-sizing: border-box; }
+
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .header-row h1 { font-size: 28px; font-weight: 800; margin: 0; }
+        .header-row p { color: var(--text-muted); margin: 5px 0 0; font-size: 14px; }
+
+        .performance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 25px; margin-top: 20px; }
+        
+        .perf-card { 
+            background: white; 
+            padding: 25px; 
+            border-radius: 24px; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03); 
+            transition: 0.3s; 
+            border: 1px solid #edf2f7;
+            position: relative;
+            overflow: hidden;
+        }
+        .perf-card:hover { transform: translateY(-5px); box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
+        
+        .student-header { display: flex; align-items: center; gap: 15px; margin-bottom: 20px; }
+        .avatar { width: 55px; height: 55px; background: #eff6ff; color: var(--primary); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; border: 1px solid #dbeafe; }
+        
+        .metric-row { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        .metric-row b { color: var(--text-main); }
+        
+        .progress-bar { height: 10px; background: #f1f5f9; border-radius: 10px; overflow: hidden; margin: 12px 0 20px; border: 1px solid #edf2f7; }
+        .progress-fill { height: 100%; background: var(--primary); transition: 1.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .badge { padding: 6px 12px; border-radius: 10px; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .badge-good { background: #ecfdf5; color: #065f46; border: 1px solid #d1fae5; }
+        .badge-warning { background: #fff7ed; color: #9a3412; border: 1px solid #ffedd5; }
+        .badge-danger { background: #fef2f2; color: #991b1b; border: 1px solid #fee2e2; }
+
+        .ai-insight-card { 
+            background: linear-gradient(135deg, #fff9db 0%, #fff3bf 100%); 
+            border: 1px solid #ffe066; 
+            padding: 25px; 
+            border-radius: 24px; 
+            margin-bottom: 35px; 
+            display: flex; 
+            align-items: flex-start; 
+            gap: 20px;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.1);
+        }
+        .ai-insight-card i { font-size: 32px; color: #f59e0b; background: white; padding: 12px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .ai-insight-card h4 { margin: 0 0 8px; color: #856404; font-size: 18px; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+        .ai-insight-card p { margin: 0; font-size: 15px; color: #92400e; line-height: 1.6; }
+
+        .stats-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .summary-box { background: white; padding: 20px; border-radius: 20px; border: 1px solid #edf2f7; display: flex; flex-direction: column; gap: 5px; }
+        .summary-box span { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .summary-box b { font-size: 24px; color: var(--text-main); }
+
+        .ai-label { background: var(--sidebar-bg); color: white; padding: 4px 10px; border-radius: 8px; font-size: 10px; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h2><i class="fas fa-shield-alt"></i> AI ATTENDANCE</h2>
+        {% if role == 'admin' %}
+        <a href="/admin_dashboard"><i class="fas fa-grip-vertical"></i> Dashboard</a>
+        <a href="/enrollment"><i class="fas fa-user-plus"></i> Enrollment</a>
+        <a href="/manage_student"><i class="fas fa-user-graduate"></i> Manage Students</a>
+        <a href="/teachers"><i class="fas fa-chalkboard-teacher"></i> Manage Teachers</a>
+        <a href="/users"><i class="fas fa-users-cog"></i> User Accounts</a>
+        {% elif role == 'teacher' %}
+        <a href="/teacher_dashboard"><i class="fas fa-grip-vertical"></i> Dashboard</a>
+        <a href="/enrollment"><i class="fas fa-user-plus"></i> Enrollment</a>
+        <a href="/manage_student"><i class="fas fa-user-graduate"></i> Manage Students</a>
+        {% endif %}
+    
+    <a href="/student_performance"><i class="fas fa-chart-line"></i> Performance</a>
+    <a href="/attendance_list"><i class="fas fa-history"></i> Logs</a>
+        <a href="/logout" class="logout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+
+    <div class="main">
+        <div class="header-row">
+            <div>
+                <h1>Student Performance Analytics</h1>
+                <p>AI-driven insights and attendance trends monitoring</p>
+            </div>
+            <div style="background: white; padding: 12px 25px; border-radius: 15px; font-weight: 800; color: var(--primary); box-shadow: 0 4px 15px rgba(0,0,0,0.03); border: 1px solid #edf2f7; display: flex; align-items: center; gap: 10px;">
+                <i class="fas fa-brain"></i> AI ENGINE: ACTIVE
+            </div>
+        </div>
+
+        <div class="ai-insight-card">
+            <i class="fas fa-robot"></i>
+            <div>
+                <h4>AI Smart Analysis <span class="ai-label">V2.0</span></h4>
+                <p id="ai-text">
+                    Deep neural analysis in progress... calculating attendance risk factors and engagement metrics.
+                </p>
+            </div>
+        </div>
+
+        <div class="stats-summary">
+            <div class="summary-box">
+                <span>Average Attendance</span>
+                <b id="avg-attendance">0%</b>
+            </div>
+            <div class="summary-box">
+                <span>Critical Risk Students</span>
+                <b id="risk-count" style="color: var(--danger);">0</b>
+            </div>
+            <div class="summary-box">
+                <span>Healthy Engagement</span>
+                <b id="healthy-count" style="color: var(--success);">0</b>
+            </div>
+        </div>
+
+        <div class="performance-grid">
+            {% for s in students %}
+            {% set total_possible = 20 %} 
+            {% set percentage = (s.total_present / total_possible * 100) | round | int if total_possible > 0 else 0 %}
+            <div class="perf-card student-card" data-name="{{ s.full_name }}" data-percent="{{ percentage }}" data-roll="{{ s.roll_no }}">
+                <div class="student-header">
+                    <div class="avatar">{{ s.full_name[0] if s.full_name else 'S' }}</div>
+                    <div>
+                        <h3 style="margin: 0; font-size: 16px;">{{ s.full_name or 'Unknown Student' }}</h3>
+                        <small style="color: var(--text-muted);">{{ s.course or 'General' }} | Roll: {{ s.roll_no }}</small>
+                    </div>
+                </div>
+                
+                <div class="metric-row">
+                    <span>Attendance Progress</span>
+                    <span class="badge status-badge">{{ percentage }}%</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill bar-fill"></div>
+                </div>
+
+                <div class="metric-row">
+                    <span>Total Presence</span>
+                    <b>{{ s.total_present }} Sessions</b>
+                </div>
+                <div class="metric-row">
+                    <span>Late Arrivals</span>
+                    <b style="color: var(--warning);">{{ s.total_late }}</b>
+                </div>
+                
+                <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #f1f5f9; font-size: 11px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center;">
+                    <span>AI Status: <b class="ai-status-text">Analyzing...</b></span>
+                    <button class="btn-warning-action" onclick="sendWarning('{{ s.roll_no }}', '{{ s.full_name }}')" style="background: var(--danger); color: white; border: none; padding: 5px 10px; border-radius: 8px; font-size: 10px; cursor: pointer; display: none;">
+                        <i class="fas fa-exclamation-triangle"></i> Warn
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <div class="perf-card" style="grid-column: 1/-1; text-align: center; padding: 60px;">
+                <i class="fas fa-folder-open" style="font-size: 40px; color: #cbd5e1; margin-bottom: 15px; display: block;"></i>
+                <p style="color: var(--text-muted);">No student data available for analysis.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        async function sendWarning(rollNo, name) {
+            const { value: text } = await Swal.fire({
+                input: 'textarea',
+                inputLabel: `Send Warning to ${name}`,
+                inputPlaceholder: 'Type your warning message here...',
+                inputValue: `Dear ${name}, your attendance is critically low. Please meet the faculty immediately to avoid institutional action.`,
+                showCancelButton: true
+            });
+
+            if (text) {
+                try {
+                    const res = await fetch('/send_message', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({
+                            message: `[OFFICIAL WARNING]: ${text}`,
+                            receiver: rollNo
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        Swal.fire('Sent!', 'Warning message sent successfully.', 'success');
+                    }
+                } catch (err) { console.error(err); }
+            }
+        }
+
+        window.onload = function() {
+            const cards = document.querySelectorAll('.student-card');
+            const lowPerfStudents = [];
+            let totalPercent = 0;
+            let riskCount = 0;
+            let healthyCount = 0;
+
+            cards.forEach(card => {
+                const percent = parseInt(card.getAttribute('data-percent'));
+                const name = card.getAttribute('data-name');
+                const badge = card.querySelector('.status-badge');
+                const fill = card.querySelector('.bar-fill');
+                const aiStatus = card.querySelector('.ai-status-text');
+
+                totalPercent += percent;
+
+                // Apply dynamic classes and AI status
+                if (percent >= 75) {
+                    badge.classList.add('badge-good');
+                    aiStatus.innerText = "Excellent";
+                    aiStatus.style.color = "var(--success)";
+                    healthyCount++;
+                } else if (percent >= 50) {
+                    badge.classList.add('badge-warning');
+                    aiStatus.innerText = "Average";
+                    aiStatus.style.color = "var(--warning)";
+                } else {
+                    badge.classList.add('badge-danger');
+                    aiStatus.innerText = "Critical Risk";
+                    aiStatus.style.color = "var(--danger)";
+                    lowPerfStudents.push(name);
+                    riskCount++;
+                    // Show Warn Button
+                    const warnBtn = card.querySelector('.btn-warning-action');
+                    if (warnBtn) warnBtn.style.display = 'block';
+                }
+
+                // Apply dynamic styles with delay for animation effect
+                setTimeout(() => {
+                    fill.style.width = percent + '%';
+                }, 300);
+            });
+
+            // Update Summary
+            if (cards.length > 0) {
+                document.getElementById('avg-attendance').innerText = Math.round(totalPercent / cards.length) + "%";
+                document.getElementById('risk-count').innerText = riskCount;
+                document.getElementById('healthy-count').innerText = healthyCount;
+            }
+
+            // Update AI Insight Text
+            const aiText = document.getElementById('ai-text');
+            if (lowPerfStudents.length > 0) {
+                aiText.innerHTML = `AI Analysis Complete: <b>${riskCount} students</b> identified with critical attendance risk. <br><b>Smart Action:</b> Generate automated warnings for <b>${lowPerfStudents.join(', ')}</b> to maintain institutional compliance.`;
+            } else if (cards.length > 0) {
+                aiText.innerHTML = "AI Analysis Complete: <b>Class consistency is 100% healthy.</b> All students are meeting the required attendance thresholds. No critical intervention required at this moment.";
+            }
+        };
+    </script>
+</body>
+</html>

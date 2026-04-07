@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Attendance | Student Registration</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { height: 100vh; display: flex; justify-content: center; align-items: center; background: linear-gradient(135deg, #1e1b4b 0%, #4c1d95 100%); }
+        
+        .reg-container { display: flex; width: 900px; height: 600px; background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(15px); border-radius: 24px; overflow: hidden; border: 1px solid rgba(255,255,255,0.2); box-shadow: 0 25px 50px rgba(0,0,0,0.3); }
+        .reg-visual { flex: 1; background: url('https://img.freepik.com/free-vector/biometric-recognition-abstract-concept-vector-illustration-face-recognition-fingerprint-scanning-voice-biometrics-identity-verification-eye-retina-scan-security-system-abstract-metaphor_335657-2921.jpg') no-repeat center; background-size: cover; }
+        .reg-form-section { flex: 1.2; background: white; padding: 40px; display: flex; flex-direction: column; justify-content: center; }
+        
+        h2 { color: #1e1b4b; font-size: 26px; margin-bottom: 5px; }
+        .sub-text { color: #64748b; margin-bottom: 25px; font-size: 14px; }
+
+        .input-group { position: relative; margin-bottom: 15px; }
+        .input-group i:first-child { position: absolute; left: 16px; top: 14px; color: #94a3b8; }
+        .input-group input { width: 100%; padding: 12px 15px 12px 48px; border: 1.5px solid #e2e8f0; border-radius: 10px; font-size: 14px; outline: none; background: #f8fafc; transition: 0.3s; }
+        .input-group input:focus { border-color: #3b82f6; background: #fff; }
+
+        .toggle-pass { position: absolute; right: 15px; top: 14px; color: #94a3b8; cursor: pointer; }
+
+        .btn-register { width: 100%; padding: 14px; background: linear-gradient(to right, #3b82f6, #8b5cf6); color: white; border: none; border-radius: 10px; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        .btn-register:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(139, 92, 246, 0.3); }
+        
+        .back-link { display: block; text-align: center; margin-top: 20px; color: #64748b; text-decoration: none; font-size: 14px; }
+        .back-link:hover { color: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <div class="reg-container">
+        <div class="reg-visual"></div>
+        <div class="reg-form-section">
+            <h2>Create Profile</h2>
+            <p class="sub-text">Enter student details to register.</p>
+
+            <form id="registrationForm">
+                <div class="input-group">
+                    <i class="fas fa-id-badge"></i>
+                    <input type="text" id="roll_no" placeholder="Roll Number" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-user-edit"></i>
+                    <input type="text" id="full_name" placeholder="Full Name" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-envelope"></i>
+                    <input type="email" id="email" placeholder="Email Address" required>
+                </div>
+                <div class="input-group">
+                    <i class="fas fa-lock"></i>
+                    <input type="password" id="password" placeholder="Set Password" required>
+                    <i class="fas fa-eye toggle-pass" id="eyeIcon"></i>
+                </div>
+
+                <button type="submit" class="btn-register">Register & Save</button>
+            </form>
+
+            <a href="/" class="back-link"><i class="fas fa-arrow-left"></i> Back to Login</a>
+        </div>
+    </div>
+
+    <script>
+        // Password Visibility Toggle
+        const passInput = document.getElementById('password');
+        const eyeIcon = document.getElementById('eyeIcon');
+        
+        eyeIcon.addEventListener('click', () => {
+            const type = passInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passInput.setAttribute('type', type);
+            eyeIcon.classList.toggle('fa-eye-slash');
+        });
+
+        // Form Submission Logic
+        document.getElementById('registrationForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const studentData = {
+                roll_no: document.getElementById('roll_no').value,
+                full_name: document.getElementById('full_name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value
+            };
+
+            try {
+                // FIXED: Using relative path
+                const response = await fetch('/register_student', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(studentData)
+                });
+
+                const result = await response.json();
+                
+                if (response.ok) {
+                    alert("Registration Success! Now Login.");
+                    window.location.href = "/login.html"; 
+                } else {
+                    alert("Error: " + result.message);
+                }
+                
+            } catch (error) {
+                console.error(error);
+                alert("Server Connection Failed!");
+            }
+        });
+    </script>
+</body>
+</html>

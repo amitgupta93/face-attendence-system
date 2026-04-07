@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Capture Photo | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-bootstrap-4/bootstrap-4.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* CSS Variables - Unify Colors */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+        }
+
+        /* SIDEBAR - Fixed Styling */
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 10px; 
+            transition: all 0.3s ease; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { 
+            margin-right: 15px; 
+            font-size: 18px; 
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a:hover, .sidebar a.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+        }
+
+        .sidebar a.logout { 
+            margin-top: auto; 
+            color: #ff6b6b; 
+        }
+
+        /* MAIN AREA */
+        .main { 
+            margin-left: 260px; 
+            padding: 40px; 
+            width: calc(100% - 260px); 
+            box-sizing: border-box; 
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .toggle-btn {
+            background: var(--sidebar-bg);
+            color: #f59e0b;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .toggle-btn:hover {
+            background: #2d3748;
+            transform: translateY(-2px);
+        }
+
+        .enroll-container {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 25px;
+            margin-top: 25px;
+        }
+
+        .capture-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            text-align: center;
+            border: 1px solid #edf2f7;
+        }
+
+        .dark .capture-card { background: #2d3748; border-color: #4a5568; }
+        
+        .camera-placeholder i {
+            font-size: 80px;
+            color: #cbd5e0;
+            margin-bottom: 20px;
+        }
+        
+        .video-feed {
+            width: 100%;
+            border-radius: 12px;
+            background: #000;
+            transform: scaleX(-1);
+            display: none;
+        }
+        
+        .input-box {
+            text-align: left;
+            margin-bottom: 15px;
+        }
+
+        .input-box label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 14px;
+            transition: 0.3s;
+            background: #f8fafc;
+            color: var(--text-main);
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            outline: none;
+            background: white;
+        }
+        
+        .btn-capture {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 15px;
+            width: 100%;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        .btn-capture:hover { 
+            background: #1976D2; 
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        .progress-wrap { margin-top: 20px; }
+        .bar-bg {
+            height: 12px;
+            background: #e2e8f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        #bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2196F3, #10b981);
+            transition: 0.2s;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark { background: #1a202c; color: #e2e8f0; }
+        body.dark input, body.dark select { background: #333; border-color: #4a5568; color: white; }
+        body.dark h1, body.dark h3 { color: white; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>AI Attendance</h2>
+    <a href="/user_dashboard">🏠 Dashboard</a>
+    <a href="/capture.html" class="active">📷 Capture Photo</a>
+    <a href="/mark.html">📸 Mark Attendance</a>
+    <a href="/profile.html">👤 Profile</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+<div class="main">
+    <div class="topbar">
+        <h1 id="welcome">📷 Face Enrollment</h1>
+        <button class="toggle-btn" onclick="document.body.classList.toggle('dark')">🌙 Dark Mode</button>
+    </div>
+
+    <div class="enroll-container" id="enrollmentSection">
+        <div class="capture-card">
+            <h3 style="margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 10px;">Student Details</h3>
+            <div class="input-box">
+                <label>Full Name</label>
+                <input type="text" id="name" placeholder="e.g. Amit Gupta">
+            </div>
+            <div class="input-box">
+                <label>Roll Number</label>
+                <input type="text" id="roll" placeholder="e.g. 101">
+            </div>
+            <div class="input-box">
+                <label>Email Address</label>
+                <input type="email" id="email" placeholder="e.g. amit@gmail.com">
+            </div>
+            <div class="input-box">
+                <label>Department</label>
+                <select id="dept">
+                    <option>Computer Science</option>
+                    <option>Information Technology</option>
+                    <option>Electronics</option>
+                </select>
+            </div>
+            <button class="btn-capture" id="startBtn" onclick="initiateCapture()">1. Start Camera & Scan</button>
+        </div>
+
+        <div class="capture-card">
+            <h3 style="margin-bottom: 20px;">Live Biometric Scan</h3>
+            <div id="cam-area">
+                <div class="camera-placeholder" id="placeholderIcon">
+                    <i class="fas fa-camera"></i> <p style="color: #666;">Camera is Offline</p>
+                </div>
+                <img src="" class="video-feed" id="videoFeed">
+            </div>
+
+            <div class="progress-wrap">
+                <div style="display: flex; justify-content: space-between; font-weight: bold;">
+                    <span>Scan Progress</span>
+                    <span id="countText">0 / 30 Photos</span>
+                </div>
+                <div class="bar-bg">
+                    <div id="bar-fill"></div>
+                </div>
+                <p id="statusMsg" style="font-size: 13px; color: #888;">Keep your face steady and look at the camera.</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Already Captured Message -->
+    <div id="alreadyCaptured" style="display: none; text-align: center; padding: 60px 20px; background: white; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-top: 25px; border: 1px solid #edf2f7;">
+        <div style="font-size: 80px; margin-bottom: 25px;">😊</div>
+        <h2 style="color: #1a233a; margin-bottom: 15px;">Success!</h2>
+        <p style="font-size: 18px; color: #4a5568; line-height: 1.6; max-width: 500px; margin: 0 auto;">
+            Your face has already been captured successfully.<br>
+            <span style="display: block; margin-top: 15px; padding: 15px; background: #f1f5f9; border-radius: 12px; color: #64748b; font-size: 14px; border: 1px solid #e2e8f0;">
+                <i class="fas fa-info-circle"></i> For resetting your face, please contact your teacher.
+            </span>
+        </p>
+        <div style="margin-top: 30px;">
+            <a href="/user_dashboard" style="text-decoration: none; background: #2196F3; color: white; padding: 12px 30px; border-radius: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 10px;">
+                <i class="fas fa-home"></i> Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<script>
+    async function openLeaveModal() {
+        const { value: formValues } = await Swal.fire({
+            title: 'Apply for Leave',
+            html: `
+                <div style="text-align: left; display: flex; flex-direction: column; gap: 15px;">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 700; color: #64748b;">REASON FOR LEAVE</label>
+                        <textarea id="leave-reason" class="swal2-textarea" placeholder="Explain why you need leave..." style="width: 100%; margin: 10px 0;"></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">START DATE</label>
+                            <input id="leave-start" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">END DATE</label>
+                            <input id="leave-end" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                    </div>
+                </div>
+            `,
+            focusConfirm: false,
+            preConfirm: () => {
+                return {
+                    reason: document.getElementById('leave-reason').value,
+                    start_date: document.getElementById('leave-start').value,
+                    end_date: document.getElementById('leave-end').value
+                }
+            }
+        });
+
+        if (formValues) {
+            if (!formValues.reason || !formValues.start_date || !formValues.end_date) {
+                Swal.fire('Error', 'Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/submit_leave', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(formValues)
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    Swal.fire('Submitted', 'Your leave request has been sent for approval.', 'success');
+                }
+            } catch (err) { console.error(err); }
+        }
+    }
+
+    let photoCount = 0;
+    const totalNeeded = 30;
+
+    window.onload = async function() {
+        try {
+            const res = await fetch('/get_session_user');
+            const user = await res.json();
+            if (user.username) {
+                const profileRes = await fetch(`/get_student_details/${user.username}`);
+                const profile = await profileRes.json();
+                
+                if (profile.capture_status === 'Completed') {
+                    document.getElementById('enrollmentSection').style.display = 'none';
+                    document.getElementById('alreadyCaptured').style.display = 'block';
+                    
+                    Swal.fire({
+                        title: "Success!",
+                        html: `<div style="font-size: 16px; line-height: 1.6;">
+                                Your face has already been captured successfully 😊<br>
+                                <small style="color: #64748b; margin-top: 10px; display: block;">For resetting your face, please contact your teacher.</small>
+                               </div>`,
+                        icon: "success",
+                        confirmButtonColor: "#2196F3"
+                    });
+                }
+            }
+        } catch (err) { console.error(err); }
+    };
+
+    async function initiateCapture() {
+        const nameVal = document.getElementById('name').value;
+        const rollVal = document.getElementById('roll').value;
+        
+        if(!nameVal || !rollVal) {
+            return Swal.fire("Required", "Please enter Name and Roll Number first!", "warning");
+        }
+
+        try {
+            // UI Changes
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('startBtn').innerText = "Scanning in Progress...";
+            document.getElementById('statusMsg').innerText = "Starting Camera...";
+            
+            // Show video feed in browser
+             document.getElementById('placeholderIcon').style.display = 'none';
+             const feed = document.getElementById('videoFeed');
+             feed.src = "/video_feed";
+             feed.style.display = 'block';
+
+             // Progress simulation (Backend handles the 30 photos/50s)
+             let progress = 0;
+             const interval = setInterval(() => {
+                 if (progress < 90) {
+                     progress += 2;
+                     document.getElementById('bar-fill').style.width = progress + "%";
+                     document.getElementById('countText').innerText = Math.round(progress/3.33) + " / 30 Photos";
+                     document.getElementById('statusMsg').innerText = "Capturing Face Data... Please stay steady.";
+                 }
+             }, 1000);
+  
+             // Backend Flask Route call karein jo OpenCV chalu karega
+             const response = await fetch('/capture_face', {
+                 method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: nameVal, roll_no: rollVal })
+            });
+
+            clearInterval(interval);
+            const data = await response.json();
+
+            if (data.status === "success") {
+                document.getElementById('bar-fill').style.width = "100%";
+                document.getElementById('countText').innerText = "30 / 30 Photos";
+                document.getElementById('statusMsg').innerText = "Capture Successful!";
+                document.getElementById('statusMsg').style.color = "#4CAF50";
+
+                // 1st Message: Capture Success
+                await Swal.fire({
+                    title: "Success!",
+                    text: "Capture photo successfully!",
+                    icon: "success",
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                // Stop Camera on Backend
+                await fetch('/stop_camera');
+
+                // 2nd Message: Training Automatic
+                document.getElementById('statusMsg').innerText = "Training AI Model...";
+                await Swal.fire({
+                    title: "AI Training",
+                    text: "Automatic AI Training started...",
+                    icon: "info",
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                // UI Reset
+                const feed = document.getElementById('videoFeed');
+                feed.src = ""; 
+                feed.style.display = 'none';
+                document.getElementById('placeholderIcon').style.display = 'block';
+
+                Swal.fire({
+                    title: "Enrollment Complete!",
+                    text: "Face data captured and model trained successfully.",
+                    icon: "success",
+                    confirmButtonColor: "#2196F3"
+                }).then(() => {
+                    window.location.href = "/user_dashboard"; 
+                });
+            } else {
+                throw new Error(data.message);
+            }
+
+        } catch (err) {
+            await fetch('/stop_camera');
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('startBtn').innerText = "1. Start Camera & Scan";
+            Swal.fire("Error", err.message || "Failed to capture face", "error");
+        }
+    }
+    
+    function processTraining() {
+        document.getElementById('statusMsg').innerText = "Starting Automatic AI Training...";
+        document.getElementById('statusMsg').style.color = "#4CAF50";
+
+        // Simulated Training Delay
+        setTimeout(() => {
+            Swal.fire({
+                title: "Enrollment Successful!",
+                text: "Face data captured and AI Training completed.",
+                icon: "success",
+                confirmButtonColor: "#2196F3"
+            }).then(() => {
+                window.location.href = "user_dashboard.html";
+            });
+        }, 1500);
+    }
+</script>
+
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+</body>
+</html>

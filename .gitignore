@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+dataset/
+trainer.yml
+Attendance.csv
+.env
+.vscode/
+admin_profiles/
+node_modules/
+dist/
+.DS_Store

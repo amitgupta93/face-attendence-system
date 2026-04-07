@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mark Attendance | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        /* CSS Variables - Unify Colors */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+        }
+
+        /* SIDEBAR - Fixed Styling */
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 10px; 
+            transition: all 0.3s ease; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { 
+            margin-right: 15px; 
+            font-size: 18px; 
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a:hover, .sidebar a.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+        }
+
+        .sidebar a.logout { 
+            margin-top: auto; 
+            color: #ff6b6b; 
+        }
+
+        /* MAIN AREA */
+        .main { 
+            margin-left: 260px; 
+            padding: 40px; 
+            width: calc(100% - 260px); 
+            box-sizing: border-box; 
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .toggle-btn {
+            background: var(--sidebar-bg);
+            color: #f59e0b;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.3s;
+        }
+
+        .toggle-btn:hover {
+            background: #2d3748;
+            transform: translateY(-2px);
+        }
+
+        .schedule-box { 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 18px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
+            margin-top: 20px;
+            border: 1px solid #edf2f7;
+        }
+
+        .dark .schedule-box { background: #2d3748; border-color: #4a5568; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 15px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+        .dark th, .dark td { border-bottom: 1px solid #444; }
+        th { color: var(--text-muted); font-weight: 600; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+        .dark th { color: #cbd5e0; }
+
+        .camera-btn { 
+            background: var(--primary); 
+            border: none; 
+            padding: 10px; 
+            border-radius: 8px; 
+            cursor: pointer; 
+            color: white; 
+            font-size: 16px; 
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+        }
+        .camera-btn:hover { background: #1976D2; transform: scale(1.1); }
+        .camera-btn:disabled { background: #94a3b8; cursor: not-allowed; transform: none; opacity: 0.6; }
+        
+        .present-status { color: #10b981; font-weight: bold; display: flex; align-items: center; gap: 5px; }
+
+        /* Camera Overlay Styles */
+        #cameraOverlay { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.95); z-index:2000; flex-direction:column; align-items:center; justify-content:center; backdrop-filter: blur(10px); }
+        
+        #info-box { 
+            display: none; 
+            position: absolute; 
+            bottom: 30px; 
+            left: 50%; 
+            transform: translateX(-50%); 
+            background: #2196F3; 
+            padding: 20px 40px; 
+            border-radius: 15px; 
+            min-width: 300px;
+            text-align: center;
+            border: 2px solid rgba(255,255,255,0.3); 
+            box-shadow: 0 15px 35px rgba(33, 150, 243, 0.5); 
+            z-index: 100;
+            animation: slideUp 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes slideUp {
+            from { transform: translate(-50%, 50px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+
+        #info-box h3 { color: white; margin: 0 0 8px; font-size: 22px; font-weight: 800; letter-spacing: 0.5px; }
+        #info-box p { color: rgba(255,255,255,0.9); margin: 0; font-size: 15px; font-weight: 600; }
+        
+        #scanBox { 
+            position:absolute; 
+            top:50%; 
+            left:50%; 
+            transform:translate(-50%, -50%); 
+            width:280px; 
+            height:350px; 
+            border:2px dashed rgba(33, 150, 243, 0.6); 
+            border-radius:30px; 
+            box-shadow: 0 0 0 1000px rgba(0,0,0,0.4); 
+            z-index: 10; 
+        }
+
+        #scanLine { 
+            position:absolute; 
+            width:100%; 
+            height:3px; 
+            background:linear-gradient(to bottom, transparent, #2196F3); 
+            top:0; 
+            box-shadow: 0 0 15px #2196F3; 
+            animation: scanMove 3s infinite linear; 
+        }
+
+        @keyframes scanMove { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>AI Attendance</h2>
+    <a href="/user_dashboard">🏠 Dashboard</a>
+    <a href="/capture.html">📷 Capture Photo</a>
+    <a href="/mark.html" class="active">📸 Mark Attendance</a>
+    <a href="/profile.html">👤 Profile</a>
+    <a href="/logout" class="logout">🚪 Logout</a>
+</div>
+
+
+<div class="main">
+    <div class="topbar">
+        <h1 id="dayHeading">📅 Loading Schedule...</h1>
+        <button class="toggle-btn" onclick="document.body.classList.toggle('dark')">🌙 Dark Mode</button>
+    </div>
+
+    <div class="schedule-box">
+        <table id="scheduleTable">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Time</th>
+                    <th>Teacher</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody id="scheduleBody">
+                <!-- Classes will be loaded here by JavaScript -->
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="cameraOverlay">
+    <div style="position:relative; width:680px; height:520px; border-radius:30px; overflow:hidden; box-shadow: 0 0 50px rgba(33, 150, 243, 0.4); background: #000; border: 1px solid rgba(255,255,255,0.1);">
+        <div id="videoContainer" style="width:100%; height:100%;">
+            <img id="videoFeed" style="width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1);">
+        </div>
+        
+        <div id="scanBox">
+            <div id="scanLine"></div>
+        </div>
+
+        <!-- Light Blue Info Box with White Text -->
+        <div id="info-box">
+            <h3 id="detectedName">Scanning...</h3>
+            <p id="detectedTime"></p>
+        </div>
+    </div>
+    <button onclick="closeCamera()" style="margin-top:25px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); color:white; padding:12px 35px; border-radius:30px; font-weight:600; cursor:pointer; backdrop-filter:blur(10px); transition:0.3s;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='rgba(255,255,255,0.1)'">Cancel</button>
+</div>
+
+<script>
+    let currentMarkingIndex = null;
+    let markedIndices = new Set(); 
+
+    /* SCHEDULE DATA */
+    const fullSchedule = {
+        "Monday": [
+            { sub: "Software Engineering", time: "09:00 - 10:00", teacher: "Aman Arya" },
+            { sub: "Minor Project", time: "11:00 - 01:00", teacher: "Anuja Agrawal" },
+            { sub: "Deep Learning", time: "01:30 - 02:30", teacher: "Pragya Shrivastava" }
+        ],
+        "Tuesday": [
+            { sub: "Environmental Science", time: "09:00 - 10:00", teacher: "Prabhat Chauhan" },
+            { sub: "Software Engineering", time: "10:00 - 11:00", teacher: "Aman Arya" },
+            { sub: "Deep Learning Lab", time: "01:30 - 03:30", teacher: "Sanchita Dwivedi" }
+        ],
+        "Wednesday": [
+            { sub: "Deep Learning", time: "10:00 - 11:00", teacher: "Pragya Shrivastava" },
+            { sub: "Operating System Lab", time: "01:30 - 03:30", teacher: "Mustafa Raza" }
+        ],
+        "Thursday": [
+            { sub: "Operating System", time: "11:00 - 12:00", teacher: "Virendra Tiwari" },
+            { sub: "Theory of Computation", time: "10:00 - 11:00", teacher: "Vinay Dwivedi" }
+        ],
+        "Friday": [
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" },
+            { sub: "Personality Dev.", time: "09:00 - 10:00", teacher: "S. Mishra" }
+        ],
+        "Saturday": [
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" },
+            { sub: "SE Lab-Practical", time: "11:00 - 01:00", teacher: "Ishitaraj Awadhiya" }
+        ]
+    };
+
+    function loadTodaySchedule() {
+        const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+        const day = days[new Date().getDay()];
+        const dayHeading = document.getElementById('dayHeading');
+        if (dayHeading) dayHeading.innerText = `📅 ${day}'s Schedule`;
+        
+        const tbody = document.getElementById('scheduleBody');
+        if (!tbody) return;
+
+        const classes = fullSchedule[day] || [];
+        if (classes.length > 0) {
+            tbody.innerHTML = classes.map((c, i) => `
+                <tr>
+                    <td><b>${c.sub}</b></td>
+                    <td>${c.time}</td>
+                    <td>${c.teacher}</td>
+                    <td id="status-${i}">Absent</td>
+                    <td><button id="btn-${i}" class="camera-btn" onclick='openCamera(${i})'>📷</button></td>
+                </tr>
+            `).join('');
+        } else {
+            tbody.innerHTML = `<tr><td colspan='5' style='text-align:center; padding: 40px; color: #64748b;'>No classes today! Chill karo! 😎</td></tr>`;
+        }
+    }
+
+    async function openCamera(index) {
+        if (markedIndices.has(index)) {
+            Swal.fire("Note", "Aapki attendance pehle hi lag chuki hai!", "info");
+            return;
+        }
+
+        currentMarkingIndex = index;
+        const overlay = document.getElementById('cameraOverlay');
+        const feed = document.getElementById('videoFeed');
+        const infoBox = document.getElementById('info-box');
+        
+        overlay.style.display = 'flex';
+        infoBox.style.display = 'none';
+        feed.src = "/video_feed"; // Start streaming
+
+        try {
+            // Recognition API call
+            const response = await fetch('/recognize_face');
+            const data = await response.json();
+
+            if (data.status === "success") {
+                // Show Light Blue Info Box with White Text
+                document.getElementById('detectedName').innerText = data.info.name;
+                document.getElementById('detectedTime').innerText = "Login Time: " + data.info.time;
+                infoBox.style.display = 'block';
+
+                // Auto-stop camera after 3 seconds
+                setTimeout(async () => {
+                    await closeCamera();
+                    
+                    // Update the UI status for all classes with the same subject
+                    const recognizedSubject = data.info.subject;
+                    const rows = document.querySelectorAll('#scheduleBody tr');
+                    rows.forEach((row, i) => {
+                        const subjectName = row.cells[0].innerText.trim();
+                        if (subjectName === recognizedSubject) {
+                            markedIndices.add(i);
+                            const statusCell = document.getElementById(`status-${i}`);
+                            const actionBtn = document.getElementById(`btn-${i}`);
+                            if (statusCell) statusCell.innerHTML = `<span class="present-status">✅ Present</span>`;
+                            if (actionBtn) actionBtn.disabled = true;
+                        }
+                    });
+                    
+                    Swal.fire({ 
+                        title: "Attendance Marked!", 
+                        text: `Welcome, ${data.info.name}! Attendance for ${recognizedSubject} is recorded.`, 
+                        icon: "success", 
+                        timer: 3000,
+                        showConfirmButton: false
+                    });
+                }, 3000);
+            } else {
+                Swal.fire("Error", data.message || "Recognition failed. Please try again.", "error");
+                await closeCamera();
+            }
+
+        } catch (err) {
+            console.error(err);
+            Swal.fire("Error", "Server connection failed!", "error");
+            await closeCamera();
+        }
+    }
+
+    async function closeCamera() {
+        document.getElementById('cameraOverlay').style.display = 'none';
+        document.getElementById('videoFeed').src = ""; 
+        try {
+            await fetch('/stop_camera'); 
+        } catch (err) { console.error("Error stopping camera:", err); }
+    }
+
+    window.onload = loadTodaySchedule;
+</script>
+</body>
+</html>

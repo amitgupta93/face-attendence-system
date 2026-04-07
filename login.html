@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Attendance | Secure Login</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        
+        body { 
+            height: 100vh; display: flex; justify-content: center; align-items: center; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); 
+        }
+        
+        .login-card {
+            display: flex; width: 850px; height: 500px;
+            background: #ffffff; border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.25); overflow: hidden;
+        }
+
+        .left-side {
+            flex: 1; 
+            background: linear-gradient(rgba(118, 75, 162, 0.8), rgba(118, 75, 162, 0.8)), 
+                        url('image/ai.png');
+            background-size: cover; background-position: center;
+            display: flex; flex-direction: column; justify-content: center; 
+            padding: 50px; color: white;
+        }
+        .left-side h2 { font-size: 34px; margin-bottom: 15px; line-height: 1.2; }
+        .left-side p { font-size: 16px; opacity: 0.8; }
+
+        .right-side { 
+            flex: 1; padding: 60px; display: flex; flex-direction: column; justify-content: center; 
+        }
+        .right-side h2 { font-size: 28px; color: #333; margin-bottom: 8px; }
+        .right-side p { color: #888; margin-bottom: 30px; font-size: 14px; }
+
+        .input-group { margin-bottom: 20px; }
+        .input-group input {
+            width: 100%; padding: 14px; border: 1px solid #e0e0e0;
+            border-radius: 10px; background: #f9f9f9; outline: none; font-size: 15px;
+        }
+        .input-group input:focus { border-color: #764ba2; }
+
+        .btn-login {
+            width: 100%; padding: 14px; background: #764ba2;
+            color: white; border: none; border-radius: 10px; cursor: pointer;
+            font-size: 16px; font-weight: 600; transition: 0.3s;
+        }
+        .btn-login:hover { background: #5a387d; }
+
+        .register-link { text-align: center; margin-top: 25px; font-size: 14px; color: #666; }
+        .register-link a { color: #764ba2; font-weight: bold; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="login-card">
+    <div class="left-side">
+        <h2>AI Facial<br>Attendance System</h2>
+        <p>Next-gen security for your institution.</p>
+    </div>
+
+    <div class="right-side">
+        <h2>Welcome Back</h2>
+        <p>Please login to continue</p>
+        
+        <form action="/login" method="POST">
+            <input type="hidden" name="role" value="student">
+            
+            <div class="input-group">
+                <input type="text" name="username" placeholder="Username" required>
+            </div>
+            <div class="input-group">
+                <input type="password" name="password" placeholder="Password" required>
+            </div>
+            
+            <button type="submit" class="btn-login">Login Now</button>
+        </form>
+        
+        <div class="register-link">
+            Don't have an account? <a href="/register.html">Register Student</a>
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

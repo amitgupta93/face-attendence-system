@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teacher Dashboard | AI Attendance</title>
+    <link rel="stylesheet" href="dashboard.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        /* CSS Variables - Unify Colors */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            transition: 0.3s;
+        }
+
+        /* SIDEBAR - Clean Styling */
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sidebar h2 i {
+            color: var(--primary);
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #94a3b8; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 12px; 
+            transition: all 0.3s ease; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { 
+            margin-right: 15px; 
+            font-size: 18px; 
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a:hover, .sidebar a.active { 
+            background: rgba(33, 150, 243, 0.15); 
+            color: white; 
+        }
+
+        .sidebar a.active {
+            background: var(--primary);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.3);
+        }
+
+        .sidebar a.logout { 
+            margin-top: auto; 
+            color: #ff6b6b; 
+        }
+
+        /* MAIN AREA */
+        .main { 
+            margin-left: 260px; 
+            padding: 40px; 
+            width: calc(100% - 260px); 
+            box-sizing: border-box; 
+        }
+
+        .header-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 35px;
+        }
+
+        .header-section h1 {
+            font-size: 28px;
+            font-weight: 800;
+            margin: 0;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+
+        .header-section p {
+            color: var(--text-muted);
+            margin: 5px 0 0;
+            font-size: 14px;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        /* Notification Bell Styling */
+        .notification-bell {
+            position: relative;
+            width: 45px;
+            height: 45px;
+            background: white;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            transition: 0.3s;
+            color: var(--text-muted);
+        }
+
+        .notification-bell:hover {
+            transform: translateY(-2px);
+            color: var(--primary);
+        }
+
+        .notification-bell .badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            font-size: 10px;
+            padding: 3px 6px;
+            border-radius: 50%;
+            border: 2px solid white;
+            font-weight: bold;
+        }
+
+        @keyframes pulse-red {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .notification-bell.has-unread {
+            animation: pulse-red 2s infinite;
+            border: 1.5px solid var(--danger);
+        }
+
+        /* STATS GRID */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card { 
+            background: var(--card-bg); 
+            padding: 25px; 
+            border-radius: 20px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03); 
+            border: 1px solid #edf2f7;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.06);
+        }
+
+        .stat-card h3 { 
+            color: var(--text-muted); 
+            font-size: 12px; 
+            text-transform: uppercase; 
+            letter-spacing: 1px;
+            margin: 0 0 10px;
+            font-weight: 700;
+        }
+
+        .stat-card p.value { 
+            font-size: 32px; 
+            font-weight: 800; 
+            margin: 0; 
+            color: var(--sidebar-bg); 
+        }
+
+        /* SEARCH SECTION */
+        .content-card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            margin-bottom: 30px;
+            border: 1px solid #edf2f7;
+        }
+
+        .content-card h3 {
+            margin: 0 0 25px;
+            font-size: 18px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .search-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: 20px;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input {
+            padding: 14px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 14px;
+            outline: none;
+            transition: 0.3s;
+            background: #f8fafc;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 4px rgba(33, 150, 243, 0.1);
+        }
+
+        .search-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-btn:hover {
+            background: #1976D2;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.2);
+        }
+
+        /* TABLE STYLING */
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+
+        th {
+            text-align: left;
+            padding: 15px;
+            color: var(--text-muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 700;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        td {
+            padding: 18px 15px;
+            font-size: 14px;
+            border-bottom: 1px solid #f8fafc;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-pill {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .status-present { background: #ecfdf5; color: #065f46; }
+        .status-late { background: #fff7ed; color: #9a3412; }
+
+        /* CHARTS ROW */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1.6fr 1fr;
+            gap: 25px;
+        }
+
+        .chart-box {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 24px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+            border: 1px solid #edf2f7;
+        }
+
+        .chart-box h3 {
+            margin: 0 0 20px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        /* Dark Mode Overrides */
+        body.dark { background: #0f172a; color: #e2e8f0; }
+        body.dark .stat-card, body.dark .content-card, body.dark .chart-box, body.dark .notification-bell { 
+            background: #1e293b; border-color: #334155; 
+        }
+        body.dark .header-section h1, body.dark .content-card h3, body.dark .chart-box h3 { color: white; }
+        body.dark .stat-card p.value { color: white; }
+        body.dark .form-group input { background: #0f172a; border-color: #334155; color: white; }
+        body.dark td { border-color: #334155; color: #cbd5e1; }
+        body.dark th { border-color: #334155; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2><i class="fas fa-chalkboard-teacher"></i> Faculty Panel</h2>
+    <a href="/teacher_dashboard" class="active"><i class="fas fa-grip-vertical"></i> Dashboard</a>
+    <a href="/enrollment"><i class="fas fa-user-plus"></i> Enrollment</a>
+    <a href="/manage_student"><i class="fas fa-user-graduate"></i> Manage Students</a>
+    <a href="/student_performance"><i class="fas fa-chart-line"></i> Performance</a>
+    <a href="/attendance_list"><i class="fas fa-history"></i> Logs</a>
+    <a href="/logout" class="logout"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+</div>
+
+<div class="main">
+    <div class="header-section">
+        <div>
+            <h1>Faculty Dashboard</h1>
+            <p>Welcome back, {{ full_name }} | Class management and schedules</p>
+        </div>
+        <div class="header-actions">
+            <div class="notification-bell" onclick="toggleChat(true); switchChatTab('admin');">
+                <i class="fas fa-bell"></i>
+                <span class="badge" id="unread-count">0</span>
+            </div>
+            <a href="/export_attendance" class="search-btn" style="background: var(--success); text-decoration: none; padding: 12px 20px;">
+                <i class="fas fa-file-export"></i> Export CSV
+            </a>
+            <button class="notification-bell" style="border: none;" onclick="document.body.classList.toggle('dark')">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card" style="border-left: 5px solid var(--primary);">
+            <h3>Total Students</h3>
+            <p class="value">{{ total_enrolled }}</p>
+        </div>
+        <div class="stat-card" style="border-left: 5px solid var(--success);">
+            <h3>Present Today</h3>
+            <p class="value" style="color: var(--success);">{{ present_today }}</p>
+        </div>
+        <div class="stat-card" style="border-left: 5px solid var(--warning);">
+            <h3>Today's Classes</h3>
+            <p class="value" style="color: var(--warning);">{{ timetable|length }}</p>
+        </div>
+        <div class="stat-card" style="border-left: 5px solid var(--danger);">
+            <h3>Absence Rate</h3>
+            <p class="value" style="color: var(--danger);">{{ ((total_enrolled - present_today) / total_enrolled * 100) | round(1) if total_enrolled > 0 else 0 }}%</p>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 30px;">
+        <div class="content-card" style="margin-bottom: 0;">
+            <h3 id="todayDay"><i class="fas fa-calendar-alt"></i> Academic Schedule</h3>
+            
+            <div id="classList" class="class-list">
+                <!-- Classes will be loaded here -->
+            </div>
+        </div>
+        <div class="content-card" style="margin-bottom: 0;">
+            <h3><i class="fas fa-bullhorn"></i> Class Announcement</h3>
+            <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 15px;">Send instant notifications to your students about class updates.</p>
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <div class="form-group">
+                    <label>Message Content</label>
+                    <textarea id="broadcastMsg" placeholder="e.g. Tomorrow's class will be held in Lab 2..." style="background: #f8fafc; padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 12px; height: 80px; resize: none; font-family: inherit; font-size: 14px; outline: none; transition: 0.3s;"></textarea>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr auto; gap: 15px; align-items: flex-end;">
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="broadcastCat" style="padding: 12px; border: 1.5px solid #e2e8f0; border-radius: 12px; outline: none; background: #f8fafc; font-size: 13px;">
+                            <option value="General">📢 General</option>
+                            <option value="Urgent">🚨 Urgent</option>
+                            <option value="Event">🗓️ Event</option>
+                        </select>
+                    </div>
+                    <button onclick="sendBroadcast()" class="search-btn" style="background: var(--sidebar-bg); padding: 12px 25px;"><i class="fas fa-paper-plane"></i> Send Now</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    /* SCHEDULE DATA */
+    const fullSchedule = {
+        "Monday": [
+            { sub: "Software Engineering", time: "09:00 - 10:00", teacher: "Aman Arya" },
+            { sub: "Minor Project", time: "11:00 - 01:00", teacher: "Anuja Agrawal" },
+            { sub: "Deep Learning", time: "01:30 - 02:30", teacher: "Pragya Shrivastava" }
+        ],
+        "Tuesday": [
+            { sub: "Environmental Science", time: "09:00 - 10:00", teacher: "Prabhat Chauhan" },
+            { sub: "Software Engineering", time: "10:00 - 11:00", teacher: "Aman Arya" },
+            { sub: "Deep Learning Lab", time: "01:30 - 03:30", teacher: "Sanchita Dwivedi" }
+        ],
+        "Wednesday": [
+            { sub: "Deep Learning", time: "10:00 - 11:00", teacher: "Pragya Shrivastava" },
+            { sub: "Operating System Lab", time: "01:30 - 03:30", teacher: "Mustafa Raza" }
+        ],
+        "Thursday": [
+            { sub: "Operating System", time: "11:00 - 12:00", teacher: "Virendra Tiwari" },
+            { sub: "Theory of Computation", time: "10:00 - 11:00", teacher: "Vinay Dwivedi" }
+        ],
+        "Friday": [
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" },
+            { sub: "Personality Dev.", time: "09:00 - 10:00", teacher: "S. Mishra" }
+        ],
+        "Saturday": [
+            { sub: "Operating System", time: "10:00 - 11:00", teacher: "Virendra Tiwari" },
+            { sub: "SE Lab-Practical", time: "11:00 - 01:00", teacher: "Ishitaraj Awadhiya" }
+        ]
+    };
+
+    function loadSchedule() {
+        const day = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date().getDay()];
+        const todayDayElement = document.getElementById('todayDay');
+        if (todayDayElement) todayDayElement.innerHTML = `<i class="fas fa-calendar-alt"></i> ${day}'s Classes`;
+        
+        const list = document.getElementById('classList');
+        if (!list) return;
+
+        const classes = fullSchedule[day] || [];
+        list.innerHTML = classes.length ? classes.map(c => `
+            <div class="class-item" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; background: #f8fafc; border-radius: 12px; margin-bottom: 10px; border: 1px solid #edf2f7;">
+                <div class="class-info">
+                    <b style="color: var(--primary); font-size: 14px;">${c.sub}</b>
+                    <p style="margin: 3px 0 0; font-size: 11px; color: var(--text-muted);">Prof. ${c.teacher}</p>
+                </div>
+                <div class="time-tag" style="background: #e0f2fe; color: #0369a1; padding: 6px 15px; border-radius: 10px; font-weight: 700; font-size: 12px;">${c.time}</div>
+            </div>`).join('') : "<p style='text-align: center; color: var(--text-muted); padding: 40px;'>No classes today!</p>";
+    }
+
+    // Initialize
+    window.onload = function() {
+        loadSchedule();
+        updateUnreadCount();
+        setInterval(updateUnreadCount, 5000);
+    };
+
+    function switchTeacherTab(day) {
+        document.querySelectorAll('.teacher-tab-btn').forEach(btn => {
+            btn.style.background = 'white';
+            btn.style.color = 'var(--text-muted)';
+            btn.style.borderColor = '#e2e8f0';
+        });
+        const activeBtn = document.querySelector(`.teacher-tab-btn[data-day="${day}"]`);
+        activeBtn.style.background = 'var(--primary)';
+        activeBtn.style.color = 'white';
+        activeBtn.style.borderColor = 'var(--primary)';
+
+        document.querySelectorAll('.teacher-day-content').forEach(content => {
+            content.style.display = 'none';
+        });
+        document.getElementById(`teacher-content-${day}`).style.display = 'block';
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    async function openLeaveModal() {
+        const { value: formValues } = await Swal.fire({
+            title: 'Apply for Leave',
+            html: `
+                <div style="text-align: left; display: flex; flex-direction: column; gap: 15px;">
+                    <div>
+                        <label style="font-size: 12px; font-weight: 700; color: #64748b;">REASON FOR LEAVE</label>
+                        <textarea id="leave-reason" class="swal2-textarea" placeholder="Explain why you need leave..." style="width: 100%; margin: 10px 0;"></textarea>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">START DATE</label>
+                            <input id="leave-start" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                        <div>
+                            <label style="font-size: 12px; font-weight: 700; color: #64748b;">END DATE</label>
+                            <input id="leave-end" type="date" class="swal2-input" style="width: 100%; margin: 10px 0;">
+                        </div>
+                    </div>
+                </div>
+            `,
+            focusConfirm: false,
+            preConfirm: () => {
+                return {
+                    reason: document.getElementById('leave-reason').value,
+                    start_date: document.getElementById('leave-start').value,
+                    end_date: document.getElementById('leave-end').value
+                }
+            }
+        });
+
+        if (formValues) {
+            if (!formValues.reason || !formValues.start_date || !formValues.end_date) {
+                Swal.fire('Error', 'Please fill all fields', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/submit_leave', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(formValues)
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    Swal.fire('Submitted', 'Your leave request has been sent for approval.', 'success');
+                }
+            } catch (err) { console.error(err); }
+        }
+    }
+</script>
+
+    <div class="charts-row">
+        <div class="chart-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="margin: 0;"><i class="fas fa-clock"></i> Recent Attendance</h3>
+                <a href="/attendance_list" style="color: var(--primary); text-decoration: none; font-size: 14px; font-weight: 600;">View All <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Subject</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_attendance %}
+                    <tr>
+                        <td><b>{{ log.name }}</b></td>
+                        <td>{{ log.subject }}</td>
+                        <td style="color: var(--text-muted);">{{ log.time }}</td>
+                        <td><span class="status-pill status-present">{{ log.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="chart-box">
+            <h3><i class="fas fa-chart-line"></i> Weekly Engagement</h3>
+            <div style="height: 300px;">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CHATBOT UI (Unified) -->
+<div id="ai-chatbot" style="position: fixed; bottom: 30px; right: 30px; z-index: 1000;">
+    <div id="chat-window" style="display: none; width: 360px; height: 550px; background: white; border-radius: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.15); flex-direction: column; overflow: hidden; margin-bottom: 15px; border: 1px solid #edf2f7;">
+        <div style="background: var(--sidebar-bg); color: white; padding: 20px; font-weight: bold;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <span style="font-size: 16px;"><i class="fas fa-comments"></i> Support Center</span>
+                <i class="fas fa-times" style="cursor: pointer; opacity: 0.7;" onclick="toggleChat()"></i>
+            </div>
+            <div style="display: flex; background: rgba(255,255,255,0.1); border-radius: 12px; padding: 5px;">
+                <button id="ai-tab" onclick="switchChatTab('ai')" style="flex: 1; border: none; background: var(--primary); color: white; padding: 8px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.3s;">
+                    <i class="fas fa-robot"></i> Faculty AI
+                </button>
+                <button id="admin-tab" onclick="switchChatTab('admin')" style="flex: 1; border: none; background: transparent; color: white; padding: 8px; border-radius: 10px; cursor: pointer; font-size: 12px; font-weight: 600; transition: 0.3s;">
+                    <i class="fas fa-user-friends"></i> Student Support
+                </button>
+            </div>
+        </div>
+        <div id="chat-messages" style="flex: 1; padding: 20px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 12px; background: #f8fafc;">
+            <!-- Messages will load here -->
+        </div>
+        <div id="ai-suggestions" style="display: flex; gap: 8px; padding: 10px 20px; overflow-x: auto; background: #f8fafc; border-top: 1px solid #eee;">
+            <button onclick="askAI('Today\'s stats')" style="white-space: nowrap; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--primary); background: white; color: var(--primary); font-size: 11px; cursor: pointer;">Today's stats</button>
+            <button onclick="askAI('Who is absent?')" style="white-space: nowrap; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--primary); background: white; color: var(--primary); font-size: 11px; cursor: pointer;">Who is absent?</button>
+            <button onclick="askAI('At risk students')" style="white-space: nowrap; padding: 6px 12px; border-radius: 20px; border: 1px solid var(--primary); background: white; color: var(--primary); font-size: 11px; cursor: pointer;">At risk students</button>
+        </div>
+        <div style="padding: 20px; border-top: 1px solid #eee; display: flex; gap: 10px; background: white;">
+            <input type="text" id="chat-input" placeholder="Ask AI something..." style="flex: 1; padding: 14px; border: 1.5px solid #e2e8f0; border-radius: 12px; outline: none; font-size: 14px; transition: 0.3s;" onfocus="this.style.borderColor='var(--primary)'" onkeypress="if(event.key==='Enter') handleSendMessage()">
+            <button onclick="handleSendMessage()" style="background: var(--primary); color: white; border: none; padding: 10px 18px; border-radius: 12px; cursor: pointer; transition: 0.3s;"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+    <button onclick="toggleChat()" style="width: 60px; height: 60px; border-radius: 50%; background: var(--sidebar-bg); color: white; border: none; box-shadow: 0 4px 15px rgba(26, 35, 58, 0.4); cursor: pointer; font-size: 24px; position: relative;">
+        <i class="fas fa-comment-dots"></i>
+        <span id="unread-dot" style="display:none; position:absolute; top:5px; right:5px; width:12px; height:12px; background:#ff4444; border-radius:50%; border:2px solid white;"></span>
+    </button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Theme Management
+    function toggleMode() {
+        document.body.classList.toggle("dark");
+        localStorage.setItem("theme", document.body.classList.contains("dark") ? "dark" : "light");
+    }
+
+    // Initialize Theme
+    if (localStorage.getItem("theme") === "dark") {
+        document.body.classList.add("dark");
+    }
+
+    // Weekly Stats Chart
+    const weeklyData = JSON.parse('{{ weekly_stats | tojson | safe }}');
+    new Chart(document.getElementById('weeklyChart'), {
+        type: 'line',
+        data: {
+            labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+            datasets: [{
+                label: 'Attendance',
+                data: weeklyData,
+                borderColor: '#2196F3',
+                borderWidth: 3,
+                tension: 0.4,
+                fill: true,
+                backgroundColor: 'rgba(33, 150, 243, 0.1)',
+                pointBackgroundColor: '#2196F3',
+                pointRadius: 4
+            }]
+        },
+        options: { 
+            responsive: true,
+            plugins: { legend: { display: false } }, 
+            scales: { 
+                y: { beginAtZero: true, grid: { display: false } },
+                x: { grid: { display: false } }
+            } 
+        }
+    });
+
+    // Chatbot Logic (Same as student side)
+    let chatInterval;
+    let currentChatMode = 'ai';
+    let aiChatHistory = [{sender: 'bot', message: 'Greetings Professor! I am your Faculty AI Assistant. I can help you with student attendance stats, trends, and class analytics. How can I help you today?'}];
+
+    function toggleChat(forceState) {
+        const win = document.getElementById('chat-window');
+        const isOpen = win.style.display === 'flex';
+        const newState = forceState !== undefined ? forceState : !isOpen;
+        
+        win.style.display = newState ? 'flex' : 'none';
+        if (newState) renderMessages();
+        else clearInterval(chatInterval);
+    }
+
+    function askAI(question) {
+        document.getElementById('chat-input').value = question;
+        handleSendMessage();
+    }
+
+    function switchChatTab(mode) {
+        currentChatMode = mode;
+        const aiBtn = document.getElementById('ai-tab');
+        const adminBtn = document.getElementById('admin-tab');
+        const input = document.getElementById('chat-input');
+        const suggestions = document.getElementById('ai-suggestions');
+
+        if (mode === 'ai') {
+            aiBtn.style.background = 'var(--primary)';
+            adminBtn.style.background = 'transparent';
+            input.placeholder = "Ask Faculty AI something...";
+            suggestions.style.display = 'flex';
+            clearInterval(chatInterval);
+        } else {
+            adminBtn.style.background = 'var(--primary)';
+            aiBtn.style.background = 'transparent';
+            input.placeholder = "Reply to student support requests...";
+            suggestions.style.display = 'none';
+            loadAdminMessages();
+            chatInterval = setInterval(loadAdminMessages, 3000);
+        }
+        renderMessages();
+    }
+
+    function renderMessages() {
+        const msgDiv = document.getElementById('chat-messages');
+        if (currentChatMode === 'ai') {
+            msgDiv.innerHTML = aiChatHistory.map(m => `
+                <div style="align-self: ${m.sender === 'bot' ? 'flex-start' : 'flex-end'}; max-width: 85%;">
+                    <div style="background: ${m.sender === 'bot' ? '#ffffff' : 'var(--primary)'}; 
+                                color: ${m.sender === 'bot' ? 'var(--text-main)' : '#ffffff'}; 
+                                padding: 10px 15px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+                                border: ${m.sender === 'bot' ? '1px solid #edf2f7' : 'none'};">
+                        ${m.message}
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            loadAdminMessages();
+        }
+        msgDiv.scrollTop = msgDiv.scrollHeight;
+    }
+
+    async function loadAdminMessages() {
+        if (currentChatMode !== 'admin') return;
+        try {
+            const res = await fetch('/get_messages');
+            const data = await res.json();
+            if (data.status === 'success') {
+                const msgDiv = document.getElementById('chat-messages');
+                msgDiv.innerHTML = data.messages.map(m => {
+                    const isFromStudent = m.sender !== 'admin';
+                    const senderName = isFromStudent ? m.sender : 'Support Team';
+                    const alignment = isFromStudent ? 'flex-start' : 'flex-end';
+                    const bgColor = isFromStudent ? '#ffffff' : 'var(--primary)';
+                    const textColor = isFromStudent ? 'var(--text-main)' : '#ffffff';
+                    
+                    return `
+                        <div style="align-self: ${alignment}; max-width: 85%;">
+                            <div style="font-size: 10px; color: var(--text-muted); margin-bottom: 4px; padding-left: 5px;">
+                                ${senderName}
+                            </div>
+                            <div style="background: ${bgColor}; 
+                                        color: ${textColor}; 
+                                        padding: 10px 15px; border-radius: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+                                        border: ${isFromStudent ? '1px solid #edf2f7' : 'none'};">
+                                ${m.message}
+                            </div>
+                            <div style="font-size: 9px; opacity: 0.7; margin-top: 4px; text-align: right;">
+                                ${m.timestamp.split(' ')[1]}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+                msgDiv.scrollTop = msgDiv.scrollHeight;
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function sendBroadcast() {
+        const msgInput = document.getElementById('broadcastMsg');
+        const catInput = document.getElementById('broadcastCat');
+        const message = msgInput.value.trim();
+        const category = catInput.value;
+
+        if (!message) return;
+
+        try {
+            const res = await fetch('/send_broadcast', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message, category: category})
+            });
+            const data = await res.json();
+            if (data.status === 'success') {
+                alert("Announcement Broadcasted Successfully!");
+                msgInput.value = '';
+            }
+        } catch (err) { console.error(err); }
+    }
+
+    async function handleSendMessage() {
+        const input = document.getElementById('chat-input');
+        const message = input.value.trim();
+        if (!message) return;
+
+        if (currentChatMode === 'ai') {
+            aiChatHistory.push({sender: 'user', message: message});
+            renderMessages();
+            input.value = '';
+            const res = await fetch('/ai_assistant', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({query: message})
+            });
+            const data = await res.json();
+            aiChatHistory.push({sender: 'bot', message: data.response});
+            renderMessages();
+        } else {
+            const res = await fetch('/send_message', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({message: message, receiver: 'admin'})
+            });
+            if ((await res.json()).status === 'success') {
+                input.value = '';
+                loadAdminMessages();
+            }
+        }
+    }
+
+    async function updateUnreadCount() {
+        try {
+            const res = await fetch('/get_unread_count');
+            const data = await res.json();
+            const count = data.count || 0;
+            const badge = document.getElementById('unread-count');
+            const dot = document.getElementById('unread-dot');
+            const bells = document.querySelectorAll('.notification-bell');
+            
+            badge.innerText = count;
+            badge.style.display = count > 0 ? 'block' : 'none';
+            dot.style.display = count > 0 ? 'block' : 'none';
+            
+            bells.forEach(bell => {
+                if (count > 0) bell.classList.add('has-unread');
+                else bell.classList.remove('has-unread');
+            });
+        } catch (err) { console.error(err); }
+    }
+
+    // Initialize
+    updateUnreadCount();
+    setInterval(updateUnreadCount, 5000);
+</script>
+
+</body>
+</html>

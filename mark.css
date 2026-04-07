@@ -1,0 +1,182 @@
+/* BODY */
+
+body{
+margin:0;
+font-family: Arial, Helvetica, sans-serif;
+display:flex;
+height:100vh;
+
+background: linear-gradient(-45deg,#667eea,#764ba2,#6dd5ed,#2193b0);
+background-size:400% 400%;
+animation: gradientBG 10s ease infinite;
+}
+
+/* Background Animation */
+
+@keyframes gradientBG{
+
+0%{background-position:0% 50%;}
+50%{background-position:100% 50%;}
+100%{background-position:0% 50%;}
+
+}
+
+
+/* SIDEBAR */
+
+.sidebar{
+
+width:220px;
+background:white;
+height:100vh;
+padding:20px;
+box-shadow:2px 0 10px rgba(0,0,0,0.2);
+
+}
+
+.sidebar h2{
+
+color:#333;
+margin-bottom:30px;
+
+}
+
+.sidebar a{
+
+display:block;
+color:#333;
+text-decoration:none;
+padding:12px;
+margin-bottom:10px;
+border-radius:6px;
+transition:0.3s;
+
+}
+
+.sidebar a:hover{
+
+background:#f1f1f1;
+
+}
+
+
+/* MAIN CONTENT */
+
+.main{
+
+flex:1;
+display:flex;
+justify-content:center;
+align-items:center;
+
+}
+
+
+/* Center Card */
+
+.container{
+
+background: rgba(255,255,255,0.2);
+padding:80px;
+border-radius:20px;
+
+backdrop-filter: blur(10px);
+
+box-shadow:0 10px 30px rgba(0,0,0,0.3);
+
+text-align:center;
+
+animation: float 3s ease-in-out infinite;
+
+}
+
+
+/* Floating animation */
+
+@keyframes float{
+
+0%{transform: translateY(0px);}
+50%{transform: translateY(-10px);}
+100%{transform: translateY(0px);}
+
+}
+
+
+/* Title */
+
+h1{
+
+color:white;
+margin-bottom:30px;
+letter-spacing:2px;
+
+}
+
+
+/* Buttons */
+
+button{
+
+width:200px;
+padding:12px;
+margin:10px;
+
+border:none;
+border-radius:30px;
+
+font-size:16px;
+font-weight:bold;
+
+background:linear-gradient(45deg,#ff512f,#dd2476);
+
+color:white;
+
+cursor:pointer;
+
+transition:0.4s;
+
+}
+
+
+/* Hover */
+
+button:hover{
+
+transform:scale(1.1);
+
+background:linear-gradient(45deg,#24c6dc,#514a9d);
+
+box-shadow:0 0 15px rgba(255,255,255,0.6);
+
+}
+
+
+/* SUBJECT BOX */
+
+.subject-box{
+
+margin:20px 0;
+display:flex;
+justify-content:center;
+align-items:center;
+gap:10px;
+
+}
+
+.subject-box label{
+
+font-size:16px;
+color:white;
+font-weight:500;
+
+}
+
+.subject-box select{
+
+padding:10px 15px;
+border-radius:8px;
+border:none;
+font-size:15px;
+outline:none;
+
+}

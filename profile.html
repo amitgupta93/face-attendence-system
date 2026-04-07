@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Student Profile</title>
+<link rel="stylesheet" href="dashboard.css">
+    <style>
+        /* CSS Variables - Unify Colors */
+        :root {
+            --primary: #2196F3;
+            --sidebar-bg: #1a233a;
+            --bg-body: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #1a233a;
+            --text-muted: #64748b;
+        }
+
+        body { 
+            font-family: 'Inter', sans-serif; 
+            margin: 0; 
+            display: flex; 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+        }
+
+        /* SIDEBAR - Fixed Styling */
+        .sidebar { 
+            width: 260px; 
+            height: 100vh; 
+            background: var(--sidebar-bg); 
+            color: white; 
+            position: fixed; 
+            padding: 25px 20px; 
+            box-sizing: border-box; 
+            z-index: 100; 
+            display: flex; 
+            flex-direction: column; 
+        }
+
+        .sidebar h2 { 
+            color: white; 
+            margin-bottom: 40px; 
+            font-size: 22px; 
+            text-align: left; 
+            padding-left: 10px;
+            font-weight: 700;
+        }
+
+        .sidebar a { 
+            display: flex; 
+            align-items: center; 
+            color: #adb5bd; 
+            text-decoration: none; 
+            padding: 14px 18px; 
+            margin: 5px 0; 
+            border-radius: 10px; 
+            transition: all 0.3s ease; 
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar a i { 
+            margin-right: 15px; 
+            font-size: 18px; 
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar a:hover, .sidebar a.active { 
+            background: rgba(255,255,255,0.1); 
+            color: white; 
+        }
+
+        .sidebar a.logout { 
+            margin-top: auto; 
+            color: #ff6b6b; 
+        }
+
+        /* MAIN AREA */
+        .main { 
+            margin-left: 260px; 
+            padding: 40px; 
+            width: calc(100% - 260px); 
+            box-sizing: border-box; 
+        }
+
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        .profile-container{ 
+            background: var(--card-bg); 
+            padding: 35px; 
+            border-radius: 20px; 
+            width: 100%; 
+            max-width: 1000px; 
+            margin: auto; 
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border: 1px solid #edf2f7;
+        }
+
+        .top-section{ display:flex; align-items:center; margin-bottom:30px; gap: 30px; }
+        
+        .profile-img{ 
+            width:130px; 
+            height:130px; 
+            border-radius:50%; 
+            border:4px solid var(--primary); 
+            object-fit:cover; 
+            box-shadow: 0 4px 12px rgba(33, 150, 243, 0.2);
+        }
+
+        .upload-btn{ 
+            padding:10px 20px; 
+            background: var(--primary); 
+            border:none; 
+            color:white; 
+            border-radius:10px; 
+            cursor:pointer; 
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        .upload-btn:hover { background: #1976D2; transform: translateY(-2px); }
+
+        .section{ margin-top:35px; }
+        .section h3{ color: var(--primary); margin-bottom:20px; font-size: 18px; font-weight: 700; border-bottom: 2px solid #f1f5f9; padding-bottom: 10px; }
+        
+        .grid{ display:grid; grid-template-columns:1fr 1fr; gap:20px 40px; }
+        
+        .field{ display:flex; flex-direction: column; gap: 8px; }
+        .field label{ font-size: 13px; font-weight: 600; color: var(--text-muted); }
+        
+        .field input{ 
+            padding:12px; 
+            border-radius:10px; 
+            border: 1.5px solid #e2e8f0; 
+            color: var(--text-main); 
+            background: #f8fafc;
+            transition: 0.3s;
+            font-size: 14px;
+        }
+        .field input:focus { border-color: var(--primary); outline: none; background: white; }
+
+        .save-btn{ 
+            margin-top:40px; 
+            padding:15px 35px; 
+            background:#22c55e; 
+            border:none; 
+            color:white; 
+            border-radius:12px; 
+            cursor:pointer; 
+            font-weight: 700;
+            font-size: 16px;
+            transition: 0.3s;
+            box-shadow: 0 4px 12px rgba(34, 197, 94, 0.3);
+        }
+        .save-btn:hover { background: #16a34a; transform: translateY(-2px); box-shadow: 0 6px 15px rgba(34, 197, 94, 0.4); }
+
+        /* Dark Mode Overrides */
+        body.dark { background: #1a202c; color: #e2e8f0; }
+        body.dark .profile-container { background: #2d3748; border-color: #4a5568; }
+        body.dark .field input { background: #333; border-color: #4a5568; color: white; }
+        body.dark h2, body.dark h3 { color: white; }
+    </style>
+</head>
+
+<body>
+<div class="sidebar">
+    <h2>AI Attendance</h2>
+    <a href="user_dashboard.html">🏠 Dashboard</a>
+    <a href="capture.html">📷 Capture Photo</a>
+    <a href="mark.html">📸 Mark Attendance</a>
+    <a href="profile.html" class="active">👤 Profile</a>
+    <a href="login.html" class="logout">🚪 Logout</a>
+</div>
+
+<div class="main">
+    <div class="profile-container">
+        <h2>🎓 Student Profile</h2>
+        <div class="top-section">
+            <img id="profilePic" src="photo/profile.jpg" class="profile-img">
+            <div>
+                <input type="file" id="upload" style="display:none">
+                <button class="upload-btn" onclick="document.getElementById('upload').click()">Upload Photo</button>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Basic Information</h3>
+            <div class="grid">
+                <div class="field"><label>Student Name :</label><input id="name"></div>
+                <div class="field"><label>Name as Aadhaar :</label><input id="aadhaar"></div>
+                <div class="field"><label>Student Code :</label><input id="code"></div>
+                <div class="field"><label>Course Name :</label><input id="course"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Contact Information</h3>
+            <div class="grid">
+                <div class="field"><label>Address :</label><input id="address"></div>
+                <div class="field"><label>State :</label><input id="state"></div>
+                <div class="field"><label>City :</label><input id="city"></div>
+                <div class="field"><label>Pincode :</label><input id="pin"></div>
+                <div class="field"><label>Mobile :</label><input id="mobile"></div>
+                <div class="field"><label>Email :</label><input id="email"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h3>Personal Information</h3>
+            <div class="grid">
+                <div class="field"><label>Date of Birth :</label><input id="dob"></div>
+                <div class="field"><label>Gender :</label><input id="gender"></div>
+                <div class="field"><label>Father Name :</label><input id="father"></div>
+                <div class="field"><label>Mother Name :</label><input id="mother"></div>
+                <div class="field"><label>Nationality :</label><input id="nation"></div>
+            </div>
+        </div>
+        <button class="save-btn" onclick="saveProfile()">💾 Save Profile</button>
+    </div>
+</div>
+
+<script>
+    // 1. PAGE LOAD PE DB SE DATA FETCH KARO
+    window.onload = async function() {
+        try {
+            // Fetch session info first
+            const sessionResponse = await fetch('/get_session_user');
+            const sessionData = await sessionResponse.json();
+
+            if (sessionData.error) {
+                alert("Please login first!");
+                window.location.href = "/login.html";
+                return;
+            }
+
+            const username = sessionData.username;
+            const response = await fetch(`/get_profile/${username}`);
+            const profile = await response.json();
+
+            if (!profile.error) {
+                // Database values ko inputs mein bharna
+                document.getElementById("name").value = profile.full_name || "";
+                document.getElementById("email").value = profile.email || "";
+                document.getElementById("code").value = profile.roll_no || "";
+                document.getElementById("aadhaar").value = profile.aadhaar || "";
+                document.getElementById("course").value = profile.course || "";
+                document.getElementById("address").value = profile.address || "";
+                document.getElementById("state").value = profile.state || "";
+                document.getElementById("city").value = profile.city || "";
+                document.getElementById("pin").value = profile.pincode || "";
+                document.getElementById("mobile").value = profile.mobile || "";
+                document.getElementById("dob").value = profile.dob || "";
+                document.getElementById("gender").value = profile.gender || "";
+                document.getElementById("father").value = profile.father_name || "";
+                document.getElementById("mother").value = profile.mother_name || "";
+                document.getElementById("nation").value = profile.nationality || "";
+            }
+        } catch (err) {
+            console.error("Data fetch error:", err);
+            alert("Session expired. Please login again.");
+            window.location.href = "/login.html";
+        }
+
+        // Profile Pic Load (Optional: Isse bhi DB mein daal sakte ho baad mein)
+        let img = localStorage.getItem("profilePic");
+        if(img) document.getElementById("profilePic").src = img;
+    }
+
+    // 2. SAVE BUTTON: DATA DB MEIN UPDATE KARO
+    async function saveProfile() {
+        let data = {
+            name: document.getElementById("name").value,
+            aadhaar: document.getElementById("aadhaar").value,
+            course: document.getElementById("course").value,
+            address: document.getElementById("address").value,
+            city: document.getElementById("city").value,
+            state: document.getElementById("state").value,
+            pin: document.getElementById("pin").value,
+            mobile: document.getElementById("mobile").value,
+            dob: document.getElementById("dob").value,
+            gender: document.getElementById("gender").value,
+            father: document.getElementById("father").value,
+            mother: document.getElementById("mother").value,
+            nation: document.getElementById("nation").value
+        };
+
+        try {
+            const response = await fetch('/save_profile', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+
+            const result = await response.json();
+            if (response.ok) {
+                alert("✅ Profile Saved Successfully in Database!");
+            } else {
+                alert("❌ Error: " + result.message);
+            }
+        } catch (error) {
+            alert("Server connection failed!");
+        }
+    }
+
+    // Image Upload (Sirf Local Preview ke liye abhi)
+    document.getElementById("upload").addEventListener("change", function(){
+        let file = this.files[0];
+        let reader = new FileReader();
+        reader.onload = function(){
+            document.getElementById("profilePic").src = reader.result;
+            localStorage.setItem("profilePic", reader.result);
+        }
+        reader.readAsDataURL(file);
+    });
+</script>
+</body>
+</html>
